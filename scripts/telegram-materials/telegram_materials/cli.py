@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .core import BOTS, MODULE_ID, Stage
+from .core import BOTS, MODULE_ID, MODULE_PROFILES, Stage
 from .store import ROOT
 
 AUTH_DIRECTORY = ROOT / ".telegram-materials"
@@ -98,8 +98,9 @@ async def collect(args, stage: Stage):
     from .collector import Collector
     from .store import catalogue, get_db
     from .review import refresh_review
+    profile = stage.profile()
     db = get_db()
-    _, lessons, _ = catalogue(db)
+    _, lessons, _ = catalogue(db) if profile.module_id == MODULE_ID else catalogue(db, profile.module_id)
     if args.max_book_mib is not None:
         if args.max_book_mib < 1:
             raise ValueError("--max-book-mib must be positive")
@@ -111,6 +112,7 @@ async def collect(args, stage: Stage):
         collector = Collector(stage, client, lessons, args.max_messages)
         if args.retry_failed:
             stage.reset_failures()
+        scope_confirmed = bool(args.scope_module or args.scope_respiratory)
         for bot in ([] if args.queued_only else args.bot or BOTS):
             route = []
             context = [bot]
@@ -125,42 +127,54 @@ async def collect(args, stage: Stage):
                     route.append(choices[0]); context.append(text)
                     messages = await collector.exchange(bot, action=choices[0])
                     collector.remember(bot, list(route), messages)
-            if args.scope_respiratory:
+            if scope_confirmed:
                 if not args.route:
-                    raise ValueError("--scope-respiratory requires an inspected explicit --route")
-                context.append("Year 2 Respiratory (scope reviewed)")
+                    raise ValueError("--scope-module requires an inspected explicit --route")
+                context.append(profile.scope_marker)
             stage.source("bot", bot, context, {"route": route})
-        await collector.run()
+        max_passes = args.max_passes if args.max_passes is not None else (5 if args.loop else 1)
+        if max_passes < 1:
+            raise ValueError("--max-passes must be positive")
+        if args.loop_delay < 0:
+            raise ValueError("--loop-delay cannot be negative")
+        await collector.run_loop(max_passes=max_passes, retry_transient=bool(args.loop), loop_delay=args.loop_delay)
     finally:
         await client.disconnect()
         refresh_review(stage, db)
-    print(f"Collection stopped before upload/publication. Review: {stage.directory / 'REVIEW.md'}")
+    print(f"Collection stopped before upload/publication ({profile.module_id}). Review: {stage.directory / 'REVIEW.md'}")
 
 
 def parser():
-    root = argparse.ArgumentParser(description="Telegram materials: ongoing channel inbox and respiratory bot imports; review before publication")
+    root = argparse.ArgumentParser(description="Telegram materials: ongoing channel inbox and module-scoped bot imports; review before publication")
     commands = root.add_subparsers(dest="command", required=True)
     from .inbox_cli import add_parser
     add_parser(commands)
     login = commands.add_parser("login", help="Authenticate interactively; no bot messages are sent")
     login.add_argument("--request-code", action="store_true", help="Request a code, save the private challenge, and exit; run login again to enter the code")
-    inspect = commands.add_parser("inspect", help="Show bot responses/buttons to establish a respiratory route")
+    inspect = commands.add_parser("inspect", help="Show bot responses/buttons to establish a module route")
     inspect.add_argument("--bot", choices=BOTS, required=True)
     inspect.add_argument("--route", action="append", default=[])
     collect = commands.add_parser("collect", help="Stage files and links only; never writes Firestore/R2")
     collect.add_argument("--run", type=Path, default=DEFAULT_RUN)
+    collect.add_argument("--module", choices=sorted(MODULE_PROFILES), help="Target curriculum module (default: year2-respiratory or existing run's module)")
     collect.add_argument("--bot", action="append", choices=BOTS)
     collect.add_argument("--route", action="append", default=[])
-    collect.add_argument("--scope-respiratory", action="store_true", help="Confirm an inspected manual route contains respiratory resources for this import")
+    collect.add_argument("--scope-module", action="store_true", help="Confirm an inspected manual route contains resources for the target module")
+    collect.add_argument("--scope-respiratory", action="store_true", help="Alias for --scope-module")
     collect.add_argument("--queued-only", action="store_true", help="Process existing queued sources without adding default bot roots")
     collect.add_argument("--retry-failed", action="store_true")
+    collect.add_argument("--loop", action="store_true", help="Run resumable multi-pass collection retrying transient failures until converged")
+    collect.add_argument("--max-passes", type=int, help="Maximum collection passes (default: 1, or 5 when --loop is set)")
+    collect.add_argument("--loop-delay", type=float, default=15.0, help="Delay in seconds between --loop retry passes (default: 15)")
     collect.add_argument("--max-messages", type=int, default=10000)
     collect.add_argument("--max-book-mib", type=int, help="Skip PDF books above this size; the choice persists when resuming the run")
     queue = commands.add_parser("queue", help="Queue an inspected bot route without connecting to Telegram")
     queue.add_argument("--run", type=Path, required=True)
+    queue.add_argument("--module", choices=sorted(MODULE_PROFILES), help="Target curriculum module (default: year2-respiratory or existing run's module)")
     queue.add_argument("--bot", choices=BOTS, required=True)
     queue.add_argument("--route", action="append", default=[])
-    queue.add_argument("--scope-respiratory", action="store_true")
+    queue.add_argument("--scope-module", action="store_true", help="Confirm an inspected manual route contains resources for the target module")
+    queue.add_argument("--scope-respiratory", action="store_true", help="Alias for --scope-module")
     for command in ("review", "validate", "approve", "reject", "bundle", "publish", "curate", "publication-report", "audit-publication", "pdf-evidence", "scope-source", "exclude-source", "resolve-recordings", "normalize-links", "normalize-scope", "reuse-sources"):
         sub = commands.add_parser(command)
         sub.add_argument("--run", type=Path, required=True)
@@ -224,7 +238,7 @@ def main():
             return
         if args.command not in {"collect", "queue"} and not (args.run / "stage.sqlite3").is_file():
             raise ValueError("Run directory has no staged database")
-        stage = Stage(args.run)
+        stage = Stage(args.run, module_id=getattr(args, "module", None))
         if args.command == "audit-publication":
             from .audit import audit_publication
             from .store import get_db
@@ -295,9 +309,10 @@ def main():
             print(f"Recovered and verified {count} public YouTube recording links.")
             return
         if args.command == "queue":
-            if args.scope_respiratory and not args.route:
+            scope_confirmed = bool(args.scope_module or args.scope_respiratory)
+            if scope_confirmed and not args.route:
                 raise ValueError("Scope confirmation requires an inspected route")
-            context = [args.bot, *args.route] + (["Year 2 Respiratory (scope reviewed)"] if args.scope_respiratory else [])
+            context = [args.bot, *args.route] + ([stage.profile().scope_marker] if scope_confirmed else [])
             print("Queued source:", stage.source("bot", args.bot, context, {"route": [{"kind": "label", "text": text} for text in args.route]}))
             return
         if args.command in {"scope-source", "exclude-source"}:
@@ -307,7 +322,7 @@ def main():
             if args.command == "scope-source":
                 source["payload"]["trusted"] = True
                 source["payload"]["scopeReview"] = args.reason
-                context = source["context"] + ["Year 2 Respiratory (scope reviewed)"]
+                context = source["context"] + [stage.profile().scope_marker]
                 kind = "bot" if source["kind"] == "unclassified_menu" else source["kind"]
                 new_key = stage.source(kind, source["locator"], context, source["payload"])
                 stage.status(new_key, "pending")

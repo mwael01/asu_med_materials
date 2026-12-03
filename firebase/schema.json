@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "projectId": "medmaterials",
   "database": "(default)",
-  "lastSyncedAt": "2026-10-24T10:57:27.548Z",
+  "lastSyncedAt": "2026-12-02T11:05:11.022Z",
   "collections": {
     "materials": {
       "collectionName": "materials",
@@ -463,7 +463,7 @@
       "collectionName": "modules",
       "description": "Medical curriculum modules across all academic years including codes, subjects, and bilingual metadata.",
       "idField": "id",
-      "totalDocuments": 13,
+      "totalDocuments": 14,
       "fields": {
         "id": {
           "type": "string",

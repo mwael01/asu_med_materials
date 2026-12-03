@@ -130,3 +130,21 @@ test('resolveActiveModule filters out reference books and returns null for years
   const activeYear4 = resolveActiveModule(mockModules, 4);
   assert.equal(activeYear4, null);
 });
+
+test('Year 2 chronological order (Blood -> Respiratory -> CVS) resolves CVS when active', () => {
+  const year2Modules = [
+    { id: 'year2-cvs', title: 'Cardiovascular System', year: 2, active: true, order: 3, subjects: ['Anatomy', 'Physiology'] },
+    { id: 'year2-blood', title: 'Blood & Lymphatic System', year: 2, active: false, order: 1, subjects: ['Pathology'] },
+    { id: 'year2-respiratory', title: 'Respiratory Module', year: 2, active: false, order: 2, subjects: ['Anatomy'] },
+    { id: 'year2-reference-books', title: 'Reference Books', year: 2, subjects: ['Anatomy'] }
+  ];
+
+  assert.deepEqual(getYearModules(year2Modules, 2).map(m => m.id), [
+    'year2-blood',
+    'year2-respiratory',
+    'year2-cvs',
+    'year2-reference-books'
+  ]);
+  assert.equal(resolveActiveModule(year2Modules, 2)?.id, 'year2-cvs');
+  assert.equal(resolveYearDestination(year2Modules, 2), '/module/year2-cvs');
+});

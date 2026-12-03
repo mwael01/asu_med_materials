@@ -9,12 +9,13 @@ from .store import catalogue
 
 
 def audit_publication(stage: Stage, db) -> list[str]:
-    _, lessons, materials = catalogue(db)
+    profile = stage.profile()
+    _, lessons, materials = catalogue(db) if profile.module_id == MODULE_ID else catalogue(db, profile.module_id)
     material_map = {material['id']: material for material in materials}
     lesson_map = {lesson['id']: lesson for lesson in lessons}
     from google.cloud.firestore_v1.base_query import FieldFilter
     edges = {doc.id: doc.to_dict() for doc in db.collection('material_lesson_links').where(
-        filter=FieldFilter('moduleId', '==', MODULE_ID)).stream()}
+        filter=FieldFilter('moduleId', '==', profile.module_id)).stream()}
     run_ref = db.collection('material_imports').document(stage.setting('run_id'))
     checkpoints = {doc.id: doc.to_dict() for doc in run_ref.collection('entries').stream()}
     errors, files, seen = [], {}, {}
@@ -28,7 +29,7 @@ def audit_publication(stage: Stage, db) -> list[str]:
             continue
         if material.get('importReviewStatus') != 'pending' or checkpoint.get('reviewStatus') != 'pending':
             errors.append(entry['id'] + ': missing pending-review marker')
-        if material.get('moduleId') != MODULE_ID or material.get('year') != 2 or material.get('semester') != 1:
+        if material.get('moduleId') != profile.module_id or material.get('year') != profile.year or material.get('semester') != profile.semester:
             errors.append(entry['id'] + ': incorrect curriculum scope')
         for lesson_id in entry['lessonIds']:
             lesson = lesson_map.get(lesson_id)

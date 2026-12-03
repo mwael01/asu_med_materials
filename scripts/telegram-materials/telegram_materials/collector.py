@@ -19,13 +19,14 @@ import zipfile
 from pathlib import Path
 
 from .core import (BOTS, MODULE_ID, NAVIGATION, OTHER_SCOPE, RESPIRATORY, URL_PATTERN,
-                   YEAR_TWO, Stage, identity, normalize_url, resource_key, words, video_link_type)
+                   YEAR_TWO, ModuleImportProfile, Stage, get_module_profile, identity,
+                   normalize_url, resource_key, words, video_link_type)
 from .files import MAX_FILE_BYTES, copy_stream, stage_file, unpack_zip, unpack_archive, check_book_size, IgnoredLargeBook
 
 UNSAFE_BUTTON = re.compile(r"donat|payment|purchase|delete|report|feedback|contact|support|subscribe|join|تواصل|تبرع|اشتراك|انضم|حذف|شكوى|ارسال|إرسال", re.I)
-SUBJECTS = re.compile(r"anatom|histo|physio|biochem|patho|pharma|micro|parasito|تشريح|فسيولوج|هستولوج|فارما|باثولوج|ميكرو|باراسيت", re.I)
+SUBJECTS = re.compile(r"anatom|histo|physio|biochem|patho|pharma|micro|parasito|clinical|تشريح|فسيولوج|هستولوج|فارما|باثولوج|ميكرو|باراسيت|كلينيكال", re.I)
 GENERIC_MENU = re.compile(r"year|semester|term|ترم|batch|كلية|دفع|فرقة|سن[ةه]|level|academic|preclinical|pre.clerk|العربي|english|اللغة|module|موديول|مواد|material|content|مصادر|داتا|data|menu|رئيسية", re.I)
-INDEX_MODULES = re.compile(r"\b(?:blood|renal|cardiovascular|musculoskeletal|gastrointestinal|git|cns|endocrine|reproductive|introduction)\b|جينرال|الكلى|الهضمي|العصبي|التناسلي|العضلي", re.I)
+INDEX_MODULES = re.compile(r"\b(?:blood|renal|respiratory|resp|cardiovascular|cardio|cvs|musculoskeletal|gastrointestinal|git|cns|endocrine|reproductive|introduction)\b|جينرال|الكلى|الهضمي|العصبي|التناسلي|العضلي|التنفسي|تنفس|القلب|قلب", re.I)
 
 
 def validate_public_url(url: str) -> None:
@@ -49,15 +50,17 @@ def open_url(url: str, headers: dict | None = None, data: bytes | None = None):
     return urllib.request.build_opener(PublicRedirect()).open(request, timeout=60)
 
 
-def is_scoped(context: list[str]) -> bool:
+def is_scoped(context: list[str], profile: ModuleImportProfile | None = None) -> bool:
+    active = profile or get_module_profile()
     text = re.sub("[\ufe0f\u20e3]", "", " / ".join(context))
-    return bool(RESPIRATORY.search(text) and YEAR_TWO.search(text) and not OTHER_SCOPE.search(text))
+    return bool(active.include_pattern.search(text) and active.year_pattern.search(text) and not active.other_scope.search(text))
 
 
-def content_in_scope(text: str, lessons: list[dict]) -> bool:
-    if OTHER_SCOPE.search(text) and not RESPIRATORY.search(text):
+def content_in_scope(text: str, lessons: list[dict], profile: ModuleImportProfile | None = None) -> bool:
+    active = profile or get_module_profile()
+    if active.other_scope.search(text) and not active.include_pattern.search(text):
         return False
-    if RESPIRATORY.search(text):
+    if active.include_pattern.search(text):
         return True
     tokens = words(text)
     for lesson in lessons:
@@ -67,8 +70,9 @@ def content_in_scope(text: str, lessons: list[dict]) -> bool:
     return False
 
 
-def is_mixed_index(text: str) -> bool:
-    return bool(RESPIRATORY.search(text) and re.search(r"فهرس|index|modul|مديول", text, re.I)
+def is_mixed_index(text: str, profile: ModuleImportProfile | None = None) -> bool:
+    active = profile or get_module_profile()
+    return bool(active.include_pattern.search(text) and re.search(r"فهرس|index|modul|مديول", text, re.I)
                 and len({match.group().lower() for match in INDEX_MODULES.finditer(text)}) >= 2)
 
 
@@ -139,16 +143,18 @@ def button_actions(messages, include_navigation=False) -> list[dict]:
     return actions
 
 
-def may_traverse(context: list[str], action: dict) -> bool:
+def may_traverse(context: list[str], action: dict, profile: ModuleImportProfile | None = None) -> bool:
+    active = profile or get_module_profile()
     text = re.sub("[\ufe0f\u20e3]", "", action["text"])
-    if OTHER_SCOPE.search(text) and not RESPIRATORY.search(text):
+    if active.other_scope.search(text) and not active.include_pattern.search(text):
         return False
-    return is_scoped(context) or bool(YEAR_TWO.search(text) or RESPIRATORY.search(text) or GENERIC_MENU.search(text) or SUBJECTS.search(text))
+    return is_scoped(context, active) or bool(active.year_pattern.search(text) or active.include_pattern.search(text) or GENERIC_MENU.search(text) or SUBJECTS.search(text))
 
 
 class Collector:
     def __init__(self, stage: Stage, client, lessons: list[dict], max_messages: int = 10000):
         self.stage, self.client, self.lessons = stage, client, lessons
+        self.profile = stage.profile()
         self.max_messages = max_messages
         self.last_action = 0.0
         self.pace_lock = asyncio.Lock()
@@ -333,7 +339,7 @@ class Collector:
                 if target.lower() != source["locator"].lower():
                     key = self.stage.source("bot", target, source["context"] + [title or target], {"route": [], "start": start})
                     if source.get("kind", "bot") != "bot":
-                        self.stage.status(key, "excluded", "Bot index link retained from a shared archive; crawl stays within the selected respiratory bot routes")
+                        self.stage.status(key, "excluded", f"Bot index link retained from a shared archive; crawl stays within the selected {self.profile.label} bot routes")
             elif not target.lower().endswith("bot"):
                 self.stage.source("telegram_archive", url, source["context"] + ([title] if title else []))
         elif re.search(r"\.(pdf|png|jpe?g|gif|webp|avif|bmp|zip|rar|7z)(?:[?#]|$)", url, re.I):
@@ -346,19 +352,19 @@ class Collector:
                     "albumId": str(message.grouped_id) if message.grouped_id else None}
         if not scoped:
             # Some source bots delegate Year 2 to a newer bot before offering modules.
-            if source.get("kind", "bot") == "bot" and YEAR_TWO.search(" / ".join(source["context"])):
+            if source.get("kind", "bot") == "bot" and self.profile.year_pattern.search(" / ".join(source["context"])):
                 for url, label in extract_links(message):
                     parts = urllib.parse.urlsplit(url)
                     target = parts.path.strip("/").split("/")[0]
                     if parts.hostname in {"t.me", "telegram.me"} and target.lower().endswith("bot") and target.lower() != source["locator"].lower():
                         self.stage.source("bot", target, source["context"] + [label or target], {"route": [], "start": urllib.parse.parse_qs(parts.query).get("start", [""])[0]})
             return
-        mixed = is_mixed_index(text)
+        mixed = is_mixed_index(text, self.profile)
         for url, label in extract_links(message):
             local_label = nearby_link_label(text, url, label) if mixed else label
-            if mixed and not content_in_scope(local_label, self.lessons):
+            if mixed and not content_in_scope(local_label, self.lessons, self.profile):
                 key = self.stage.source("out_of_scope_link", url, source["context"] + [local_label or url])
-                self.stage.status(key, "excluded", "Another module in a mixed index; excluded from respiratory collection")
+                self.stage.status(key, "excluded", f"Another module in a mixed index; excluded from {self.profile.label} collection")
                 continue
             self.add_link(url, local_label or text[:250], source, evidence)
         if mixed:
@@ -428,7 +434,7 @@ class Collector:
         bot, start = source["locator"], source["payload"].get("start", "")
         messages = await self.seek(bot, route, start)
         self.remember(bot, route, messages, start)
-        scoped = is_scoped(source["context"])
+        scoped = is_scoped(source["context"], self.profile)
         actions = button_actions(messages)
         parent = self.persistent_parent(bot, start, route, messages)
         if parent:
@@ -455,15 +461,15 @@ class Collector:
             if len(route) >= 14:
                 incomplete = True
                 continue
-            if may_traverse(source["context"], action):
+            if may_traverse(source["context"], action, self.profile):
                 self.stage.source("bot", source["locator"], context, {"route": [*route, action], "start": source["payload"].get("start", "")})
-            elif not OTHER_SCOPE.search(action["text"]):
+            elif not self.profile.other_scope.search(action["text"]):
                 key = self.stage.source("unclassified_menu", source["locator"], context, {"route": [*route, action], "start": source["payload"].get("start", "")})
                 self.stage.status(key, "blocked", "Menu scope was not recognized; inspect it and supply an explicit route")
         if incomplete:
             raise ValueError("Bot traversal reached its 14-step depth limit")
         if not scoped and not actions:
-            raise ValueError("No reachable respiratory menu; inspect the bot for an access gate or unrecognized route")
+            raise ValueError(f"No reachable {self.profile.label} menu; inspect the bot for an access gate or unrecognized route")
         self.stage.setting("seen_bot_states", list(dict.fromkeys([*(self.stage.setting("seen_bot_states") or []), fingerprint])))
 
     async def telegram_archive(self, source: dict):
@@ -485,7 +491,7 @@ class Collector:
         else:
             entity = await self.client.get_entity(segments[0])
         title = getattr(entity, "title", "")
-        trusted = bool(RESPIRATORY.search(title)) or source["payload"].get("trusted", False)
+        trusted = bool(self.profile.include_pattern.search(title)) or source["payload"].get("trusted", False)
         if segments[-1].isdigit() and len(segments) > 1:
             message = await self.client.get_messages(entity, ids=int(segments[-1]))
             if not message:
@@ -493,17 +499,17 @@ class Collector:
             await self.capture_message(message, source, True)
             return
         if getattr(entity, "megagroup", False) and not trusted:
-            self.stage.status(source["key"], "excluded", "General discussion group retained as a link; its chat history is outside the respiratory materials archive")
+            self.stage.status(source["key"], "excluded", f"General discussion group retained as a link; its chat history is outside the {self.profile.label} materials archive")
             return
         count = 0
         async for message in self.client.iter_messages(entity, limit=self.max_messages + 1):
             count += 1
             if count > self.max_messages:
                 raise ValueError(f"Telegram archive exceeded {self.max_messages} messages; raise --max-messages to finish it")
-            await self.capture_message(message, source, trusted or content_in_scope((message.raw_text or "") + " " + (message.file.name or "" if message.file else ""), self.lessons))
+            await self.capture_message(message, source, trusted or content_in_scope((message.raw_text or "") + " " + (message.file.name or "" if message.file else ""), self.lessons, self.profile))
         if not trusted:
             # Shared archives can contain unlabeled files; do not claim exhaustive coverage.
-            self.stage.status(source["key"], "incomplete", "Shared archive filtered by respiratory/lesson evidence; unlabeled content needs manual review")
+            self.stage.status(source["key"], "incomplete", f"Shared archive filtered by {self.profile.label}/lesson evidence; unlabeled content needs manual review")
 
     def drive_request(self, url: str, resource_key_value: str = "", file_id: str = ""):
         import google.auth.transport.requests
@@ -569,14 +575,14 @@ class Collector:
                     if item.get("resourceKey"):
                         child_url += "?resourcekey=" + urllib.parse.quote(item["resourceKey"])
                     context = source["context"] + [metadata["name"], item["name"]]
-                    trusted = bool(RESPIRATORY.search(metadata["name"])) or source["payload"].get("trusted", False)
-                    if folder or trusted or content_in_scope(item["name"], self.lessons):
+                    trusted = bool(self.profile.include_pattern.search(metadata["name"])) or source["payload"].get("trusted", False)
+                    if folder or trusted or content_in_scope(item["name"], self.lessons, self.profile):
                         self.stage.source("drive_folder" if folder else "drive_file", child_url, context, {"trusted": trusted})
                     count += 1
                 page = payload.get("nextPageToken", "")
                 if not page:
                     break
-            if not RESPIRATORY.search(metadata["name"]) and not source["payload"].get("trusted", False):
+            if not self.profile.include_pattern.search(metadata["name"]) and not source["payload"].get("trusted", False):
                 self.stage.status(source["key"], "incomplete", f"Shared Drive folder ({count} children); unlabeled files require scope review")
             return
         mime = metadata["mimeType"]
@@ -616,10 +622,10 @@ class Collector:
                 root, files = _parse_embedded_folder_view(sess=session, folder_id=file_id, verify=True, timeout=(20, 60))
             finally:
                 session.close()
-            trusted = bool(RESPIRATORY.search(root)) or source["payload"].get("trusted", False)
+            trusted = bool(self.profile.include_pattern.search(root)) or source["payload"].get("trusted", False)
             for child_id, name, mime in files:
                 folder = mime == "application/vnd.google-apps.folder"
-                if folder or trusted or content_in_scope(name, self.lessons):
+                if folder or trusted or content_in_scope(name, self.lessons, self.profile):
                     context = [*source["context"], root, name]
                     child_url = f"https://drive.google.com/{'drive/folders' if folder else 'file/d'}/{child_id}"
                     self.stage.source("drive_folder" if folder else "drive_file", child_url, context, {"trusted": trusted})
@@ -744,8 +750,8 @@ class Collector:
         source["payload"].update(playlistTitle=title, availableVideos=videos)
         self.stage.db.execute("UPDATE sources SET payload=? WHERE key=?", (json.dumps(source["payload"], ensure_ascii=False), source["key"]))
         self.stage.db.commit()
-        trusted = bool(RESPIRATORY.search(title)) or source["payload"].get("trusted", False)
-        selected = videos if trusted else [video for video in videos if content_in_scope(video["title"], self.lessons)]
+        trusted = bool(self.profile.include_pattern.search(title)) or source["payload"].get("trusted", False)
+        selected = videos if trusted else [video for video in videos if content_in_scope(video["title"], self.lessons, self.profile)]
         if not selected:
             raise ValueError("Shared playlist needs scope review before including unlabeled videos")
         url = source["locator"]
@@ -758,7 +764,7 @@ class Collector:
         self.stage.save({**(existing or {}), **entry})
         self.stage.put(entry, source["key"], source["context"], {"url": url})
         if len(selected) != len(videos):
-            self.stage.status(source["key"], "incomplete", f"Shared playlist: staged {len(selected)}/{len(videos)} videos with respiratory evidence; remaining titles need scope review")
+            self.stage.status(source["key"], "incomplete", f"Shared playlist: staged {len(selected)}/{len(videos)} videos with {self.profile.label} evidence; remaining titles need scope review")
 
     async def process_source(self, source):
         from telethon.errors import FloodWaitError
@@ -867,3 +873,23 @@ class Collector:
             else:
                 # Linked archives can enqueue another delegated bot; recheck after each.
                 await self.process_source(pending[0])
+
+    async def run_loop(self, max_passes: int = 1, retry_transient: bool = False, loop_delay: float = 0.0) -> int:
+        """Run resumable collection passes across queued bots and files until convergence or max_passes."""
+        passes = 0
+        for pass_index in range(max(1, max_passes)):
+            if pass_index > 0:
+                if not retry_transient:
+                    break
+                retried = self.stage.reset_retryable_failures()
+                if retried == 0 and not self.stage.sources("pending"):
+                    break
+                if loop_delay > 0:
+                    await asyncio.sleep(loop_delay)
+            if not self.stage.sources("pending"):
+                break
+            passes += 1
+            print(f"Collection pass {passes}/{max_passes} ({self.profile.module_id})", flush=True)
+            await self.run()
+            self.stage.reuse_pending_sources()
+        return passes

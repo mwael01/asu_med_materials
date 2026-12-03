@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import json
 import re
@@ -12,15 +13,74 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 MODULE_ID = "year2-respiratory"
 BOTS = ("ASUMedZonebot", "ASU_MedDataBot", "Medicine_way_bot")
 RESPIRATORY = re.compile(r"respir|\bresp\b|تنفس|ريسب", re.I)
+CVS = re.compile(r"\bcvs\b|cardiovasc|\bcardio\b|القلب|قلب|أوعية|اوعية|دوري|كارديو", re.I)
 OTHER_MODULE_FILE = re.compile(r"\b(?:cvs|cardiovascular|renal|urinary|git|gastrointestinal|cns|endocrine|reproductive|musculoskeletal|msk|hematology|haematology)\b", re.I)
+CVS_OTHER_MODULE_FILE = re.compile(r"\b(?:respiratory|resp|pulmonary|blood|renal|urinary|git|gastrointestinal|cns|endocrine|reproductive|musculoskeletal|msk|hematology|haematology)\b|تنفس|ريسب", re.I)
 YEAR_TWO = re.compile(r"\b(?:second|2nd)\s+year\b|\byear\s*2\b|\b2\s*year\b|🥈\s*year|(?:فرقة|فرق[هة]|سن[ةه])\s*(?:ال)?(?:تاني[ةه]?|ثاني[ةه]?|[2٢])", re.I)
-OTHER_SCOPE = re.compile(
+_OTHER_YEARS = (
     r"\b(?:year\s*[1345]|[1345](?:st|rd|th|ry)?\s*year|(?:first|third|fourth|fifth|1st|3rd|4th|5th)\s+year)\b|"
     r"(?:فرقة|فرق[هة]|سن[ةه])\s*(?:ال)?(?:اول[ىي]?|أول[ىي]?|ثالث[ةه]?|تالت[ةه]?|رابع[ةه]?|خامس[ةه]?|[١٣٤٥1345])|"
     r"[🥇🥉]\s*year|"
+)
+OTHER_SCOPE = re.compile(
+    _OTHER_YEARS +
     r"^\W*(?:blood(?:\s*(?:and|&)\s*lymphatic)?|renal|urinary|cardiovascular|cardio|cvs|endocrine|musculoskeletal|locomotor|gastrointestinal|git|cns|reproductive|neuroscience)(?:\s+(?:module|system))?\W*$", re.I)
+CVS_OTHER_SCOPE = re.compile(
+    _OTHER_YEARS +
+    r"^\W*(?:blood(?:\s*(?:and|&)\s*lymphatic)?|respiratory|resp|تنفس|ريسب|renal|urinary|endocrine|musculoskeletal|locomotor|gastrointestinal|git|cns|reproductive|neuroscience)(?:\s+(?:module|system))?\W*$", re.I)
 NAVIGATION = re.compile(r"^\W*(?:go back|back|home|main menu|رجوع|خروج|الرئيسية|القائمة الرئيسية|عودة|⬅|↩|🔙)", re.I)
 URL_PATTERN = re.compile(r"https?://[^\s<>\"'\u200b]+", re.I)
+
+
+@dataclass(frozen=True)
+class ModuleImportProfile:
+    module_id: str
+    label: str
+    year: int
+    semester: int
+    id_prefix: str
+    include_pattern: re.Pattern[str]
+    year_pattern: re.Pattern[str]
+    other_module_file: re.Pattern[str]
+    other_scope: re.Pattern[str]
+    scope_marker: str
+
+
+MODULE_PROFILES: dict[str, ModuleImportProfile] = {
+    "year2-respiratory": ModuleImportProfile(
+        module_id="year2-respiratory",
+        label="respiratory",
+        year=2,
+        semester=1,
+        id_prefix="telegram-resp-",
+        include_pattern=RESPIRATORY,
+        year_pattern=YEAR_TWO,
+        other_module_file=OTHER_MODULE_FILE,
+        other_scope=OTHER_SCOPE,
+        scope_marker="Year 2 Respiratory (scope reviewed)",
+    ),
+    "year2-cvs": ModuleImportProfile(
+        module_id="year2-cvs",
+        label="CVS",
+        year=2,
+        semester=1,
+        id_prefix="telegram-cvs-",
+        include_pattern=CVS,
+        year_pattern=YEAR_TWO,
+        other_module_file=CVS_OTHER_MODULE_FILE,
+        other_scope=CVS_OTHER_SCOPE,
+        scope_marker="Year 2 CVS (scope reviewed)",
+    ),
+}
+
+
+def get_module_profile(module_id: str | None = None) -> ModuleImportProfile:
+    key = module_id or MODULE_ID
+    profile = MODULE_PROFILES.get(key)
+    if not profile:
+        supported = ", ".join(sorted(MODULE_PROFILES))
+        raise ValueError(f"Unsupported bot import module {key!r}; supported: {supported}")
+    return profile
 
 
 def identity(value: str) -> str:
@@ -90,35 +150,39 @@ def words(value: str) -> set[str]:
     return set(re.findall(r"[^\W_]+", value)) - {"and", "the", "of", "parts", "part", "lecture", "pdf", "i", "ii", "iii", "iv"}
 
 
-def clearly_other_module(title: str) -> bool:
-    return bool(OTHER_MODULE_FILE.search(title) and not RESPIRATORY.search(title))
+def clearly_other_module(title: str, profile: ModuleImportProfile | None = None) -> bool:
+    active = profile or get_module_profile()
+    return bool(active.other_module_file.search(title) and not active.include_pattern.search(title))
 
 
 def normalize_scope(stage: Stage) -> int:
+    profile = stage.profile()
     count = 0
-    reason = "Filename/title explicitly identifies another module; excluded from the respiratory import"
+    reason = f"Filename/title explicitly identifies another module; excluded from the {profile.label} import"
     for entry in stage.entries():
-        if entry.get("status") not in {"approved", "published"} and clearly_other_module(entry["title"]):
+        if entry.get("status") not in {"approved", "published"} and clearly_other_module(entry["title"], profile):
             entry.update(status="rejected", exclusionReason=reason)
             stage.save(entry)
             count += 1
     for source in stage.sources("pending"):
-        if source["kind"] == "telegram_file" and clearly_other_module(source["payload"].get("filename", "")):
+        if source["kind"] == "telegram_file" and clearly_other_module(source["payload"].get("filename", ""), profile):
             stage.status(source["key"], "excluded", reason)
     return count
 
 
-def propose_lessons(title: str, context: list[str], lessons: list[dict]) -> list[dict]:
+def propose_lessons(title: str, context: list[str], lessons: list[dict], module_id: str | None = None) -> list[dict]:
+    target_module = module_id or MODULE_ID
     text = " / ".join([*context, title])
     text_words = words(text)
     aliases = {"Anatomy": {"anatomy", "anat", "اناتومي", "تشريح"}, "Histology": {"histology", "histo", "هستولوجي"},
                "Physiology": {"physiology", "physio", "فسيولوجي"}, "Biochemistry": {"biochemistry", "biochem", "bio", "بيوكيمياء"},
                "Pathology": {"pathology", "patho", "باثولوجي"}, "Pharmacology": {"pharmacology", "pharma", "pharm", "فارما"},
-               "Microbiology": {"microbiology", "micro", "ميكرو"}, "Parasitology": {"parasitology", "para", "باراسيتولوجي"}}
+               "Microbiology": {"microbiology", "micro", "ميكرو"}, "Parasitology": {"parasitology", "para", "باراسيتولوجي"},
+               "Clinical Lectures": {"clinical", "كلينيكال", "عيادات", "cardiology", "ecg", "اكليينيكال"}}
     subjects = {lesson["subject"] for lesson in lessons if aliases.get(lesson["subject"], {lesson["subject"].lower()}) & text_words}
     proposals = []
     for lesson in lessons:
-        if lesson.get("moduleId") != MODULE_ID or lesson.get("active") is False:
+        if lesson.get("moduleId") != target_module or lesson.get("active") is False:
             continue
         if subjects and lesson["subject"] not in subjects:
             continue
@@ -136,7 +200,7 @@ def propose_lessons(title: str, context: list[str], lessons: list[dict]) -> list
 class Stage:
     """Only ephemeral scrape output lives here; never used by the website."""
 
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, module_id: str | None = None):
         self.directory = directory.resolve()
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.files = self.directory / "files"
@@ -176,9 +240,20 @@ class Stage:
             BEGIN SELECT RAISE(IGNORE); END;
         """)
         self.db.commit()
+        existing_module = self.setting("module_id")
+        if existing_module and module_id and existing_module != module_id:
+            self.db.close()
+            raise ValueError(f"Run directory belongs to module {existing_module!r}; cannot switch to {module_id!r}")
+        resolved_module = existing_module or module_id or MODULE_ID
+        profile = get_module_profile(resolved_module)
+        if not existing_module:
+            self.setting("module_id", profile.module_id)
         if not self.setting("run_id"):
             import uuid
-            self.setting("run_id", "telegram-resp-" + uuid.uuid4().hex)
+            self.setting("run_id", profile.id_prefix + uuid.uuid4().hex)
+
+    def profile(self) -> ModuleImportProfile:
+        return get_module_profile(self.setting("module_id"))
 
     def setting(self, key: str, value: Any = None) -> Any:
         if value is not None:
@@ -287,6 +362,16 @@ class Stage:
         self.db.execute("UPDATE sources SET status='pending',error=NULL WHERE status IN ('failed','blocked','incomplete') AND kind IN ('bot','telegram_file','telegram_archive','drive_file','drive_folder','http_file','youtube_playlist')")
         self.setting("seen_bot_states", [])
         self.db.commit()
+
+    def reset_retryable_failures(self) -> int:
+        """Requeue transient 'failed' sources between loop passes without spinning on permanent access/scope blocks."""
+        result = self.db.execute(
+            "UPDATE sources SET status='pending',error=NULL WHERE status='failed' AND kind IN ('bot','telegram_file','telegram_archive','drive_file','drive_folder','http_file','youtube_playlist')"
+        )
+        if result.rowcount:
+            self.setting("seen_bot_states", [])
+        self.db.commit()
+        return result.rowcount
 
     def put(self, entry: dict, source: str | None = None, context: list[str] | None = None, evidence: dict | None = None) -> str:
         entry_id = entry["id"]

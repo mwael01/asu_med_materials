@@ -1,1 +1,1 @@
-"""Two-stage, respiratory-only material import tools."""
+"""Two-stage, module-scoped material import tools (respiratory, CVS, and inbox)."""

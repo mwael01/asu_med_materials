@@ -5,13 +5,14 @@ import csv
 import json
 from pathlib import Path
 
-from .core import Stage, identity
+from .core import MODULE_ID, Stage, identity
 from .files import publication_blocker, verify_entry
 from .store import catalogue, existing_matches, validate_lessons
 
 
 def curate(stage: Stage, db, decisions: Path) -> int:
-    _, lessons, materials = catalogue(db)
+    profile = stage.profile()
+    _, lessons, materials = catalogue(db) if profile.module_id == MODULE_ID else catalogue(db, profile.module_id)
     plans, used, existing_used = [], set(), set()
     with decisions.open(encoding='utf-8-sig', newline='') as handle:
         for row in csv.DictReader(handle):
@@ -39,7 +40,7 @@ def curate(stage: Stage, db, decisions: Path) -> int:
                     raise ValueError('Invalid or repeated existing material selection')
                 entry['existingMaterialId'] = existing
                 existing_used.add(existing)
-            validate_lessons(entry, lessons)
+            validate_lessons(entry, lessons, profile.module_id)
             matches = existing_matches(entry, materials, stage)
             if matches and existing not in matches:
                 raise ValueError(f"{entry_id}: unresolved catalogue duplicates: {matches}")

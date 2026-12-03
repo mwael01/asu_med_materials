@@ -36,13 +36,14 @@ def context_variants(stage: Stage, context: list[str], aliases: dict | None = No
 
 
 def refresh_review(stage: Stage, db) -> list[dict]:
-    _, lessons, materials = catalogue(db)
+    profile = stage.profile()
+    _, lessons, materials = catalogue(db) if profile.module_id == MODULE_ID else catalogue(db, profile.module_id)
     aliases = context_aliases(stage)
     for entry in stage.entries():
         proposals = {}
         for occurrence in stage.occurrences(entry["id"]):
             for context in context_variants(stage, occurrence["context"], aliases):
-                for proposal in propose_lessons(entry["title"], context + [occurrence.get("caption", "")], lessons):
+                for proposal in propose_lessons(entry["title"], context + [occurrence.get("caption", "")], lessons, profile.module_id):
                     old = proposals.get(proposal["lessonId"])
                     if old is None or old["score"] < proposal["score"]:
                         proposals[proposal["lessonId"]] = proposal
@@ -60,7 +61,7 @@ def refresh_review(stage: Stage, db) -> list[dict]:
             if entry["kind"] == "file":
                 verify_entry(stage, entry)
             if entry.get("status") in {"approved", "published"}:
-                validate_lessons(entry, lessons)
+                validate_lessons(entry, lessons, profile.module_id)
         except Exception as exc:
             entry["validationErrors"].append(str(exc))
         stage.save(entry)
@@ -200,9 +201,10 @@ def approve(stage: Stage, db, entry_id: str, lesson_ids: list[str], author: str 
     for member in [stage.get(member) for member in entry.get("members", [])] or [entry]:
         if member and (blocker := publication_blocker(member, stage)):
             raise ValueError(blocker)
-    _, lessons, materials = catalogue(db)
+    profile = stage.profile()
+    _, lessons, materials = catalogue(db) if profile.module_id == MODULE_ID else catalogue(db, profile.module_id)
     entry["lessonIds"] = list(dict.fromkeys(lesson_ids))
-    validate_lessons(entry, lessons)
+    validate_lessons(entry, lessons, profile.module_id)
     if title:
         entry["title"] = title.strip()
     if not entry["title"].strip():
@@ -213,7 +215,7 @@ def approve(stage: Stage, db, entry_id: str, lesson_ids: list[str], author: str 
         entry["category"] = category
     if existing_id:
         if existing_id not in {material["id"] for material in materials}:
-            raise ValueError("Existing material must belong to respiratory")
+            raise ValueError(f"Existing material must belong to {profile.label}")
         entry["existingMaterialId"] = existing_id
     matches = existing_matches(entry, materials, stage)
     if matches and entry.get("existingMaterialId") not in matches:

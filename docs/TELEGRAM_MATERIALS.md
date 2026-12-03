@@ -1,8 +1,8 @@
-# Telegram respiratory import
+# Telegram module bot import
 
-For ongoing channel submissions and all curriculum modules, use the [Telegram inbox queue](./TELEGRAM_INBOX.md). The commands below remain the separate respiratory bot workflow.
+For ongoing channel submissions and all curriculum modules, use the [Telegram inbox queue](./TELEGRAM_INBOX.md). The commands below drive the module-scoped bot workflow (supporting `year2-respiratory` and `year2-cvs`).
 
-The importer has two separate stages: local collection and reviewed publication. It is restricted to the existing Firestore module `year2-respiratory` and existing active lessons. It never creates lessons. Sources are `ASUMedZonebot`, `ASU_MedDataBot`, and `Medicine_way_bot`; explicit Year 2/respiratory bot delegations are followed with their original breadcrumbs.
+The importer has two separate stages: local collection and reviewed publication. Each run directory is bound to one existing Firestore module (selected with `--module`, defaulting to `year2-respiratory`) and existing active lessons. It never creates lessons. Sources are `ASUMedZonebot`, `ASU_MedDataBot`, and `Medicine_way_bot`; explicit Year 2 bot delegations are followed with their original breadcrumbs.
 
 ## Setup and login
 
@@ -66,7 +66,21 @@ pnpm materials:telegram collect --run tmp/telegram-materials/respiratory --bot A
 
 Bot navigation sends `/start`, reply-keyboard selections, and inline callbacks to the selected source bot. Inspect first when labels are unclear. Unknown branches are retained with their exact route. To confirm an entire source is respiratory after inspecting it, use its report source ID:
 
-To prepare several inspected routes before a single collection process, use `queue` (no Telegram connection), then collect with `--queued-only`:
+To prepare several inspected routes before a single collection process, use `queue` (no Telegram connection), then collect with `--queued-only` (add `--loop --max-passes 5` to run resumable multi-pass collection that retries transient failures until converged):
+
+```bash
+# Example for Year 2 CVS (replace routes with labels discovered via `inspect`):
+pnpm materials:telegram queue --run tmp/telegram-materials/cvs --module year2-cvs --bot ASUMedZonebot --route '<year button>' --route '<CVS button>'
+pnpm materials:telegram queue --run tmp/telegram-materials/cvs --module year2-cvs --bot ASU_MedDataBot
+pnpm materials:telegram queue --run tmp/telegram-materials/cvs --module year2-cvs --bot Medicine_way_bot --route '<inspected route>' --scope-module
+pnpm materials:telegram collect --run tmp/telegram-materials/cvs --module year2-cvs --queued-only --loop --max-passes 5 --loop-delay 15
+```
+
+`--scope-module` (alias `--scope-respiratory`) explicitly confirms a manually inspected route when a general medical bot has no academic-year selector. It requires a nonempty route. Always run `inspect` first rather than guessing button labels.
+
+`--loop` repeats collection up to `--max-passes` times (default `5` when `--loop` is set), automatically requeuing transient `failed` sources (never spinning on `blocked`/`incomplete` access gates) and reusing locally captured references between passes until convergence.
+
+For Respiratory runs, `--module year2-respiratory` remains the default:
 
 ```bash
 pnpm materials:telegram queue --run tmp/telegram-materials/respiratory --bot ASUMedZonebot --route '2nd year' --route '1st semester' --route 'Resp 🫁'
@@ -74,8 +88,6 @@ pnpm materials:telegram queue --run tmp/telegram-materials/respiratory --bot ASU
 pnpm materials:telegram queue --run tmp/telegram-materials/respiratory --bot Medicine_way_bot --route 'Basic data' --route 'Respiratory module' --scope-respiratory
 pnpm materials:telegram collect --run tmp/telegram-materials/respiratory --queued-only
 ```
-
-`--scope-respiratory` explicitly confirms a manually inspected route when a general medical bot has no academic-year selector. It requires a nonempty route. These labels were inspected in October 2026 and may change; re-inspect rather than substituting guessed buttons.
 
 Some private recording filenames contain their original YouTube IDs. `pnpm materials:telegram resolve-recordings --run tmp/telegram-materials/respiratory` verifies those IDs against public YouTube metadata and stages working video links. Clips without a verifiable public link stay blocked; binary video/audio uploads are outside this workflow.
 
@@ -129,7 +141,7 @@ pnpm schema:sync
 
 The publisher rechecks the entire approved set against live lessons, duplicate records, and staged file checksums before uploading. Objects use `materials/sha256/<hash>.<extension>`, correct MIME types, inline content disposition, and immutable caching. Public URLs include `?v=<hash>`. Verification requests use a separate nonce so pre-upload 404 responses do not poison the student URL's cache. Every uploaded/public object is checked against its expected MIME type, byte count, and SHA-256 before any referencing material is committed.
 
-Each Firestore transaction writes its material/content updates, independent lesson links, import checkpoint, and catalogue version increment together. An interrupted run may leave verified R2 objects; retry reuses them. Committed entries resume without duplicate records or extra version increments. `material_imports/{runId}/entries/{entryId}` records publication checkpoints. Keep the staging directory until reconciliation is finished.
+Each Firestore transaction writes its material/content updates, independent lesson links, import checkpoint, and a pending version-invalidation marker (`catalogueUpdatePending: true`) together; once the batch finishes, a single finalizing transaction increments `materials_version/current` once for the whole batch. An interrupted run may leave verified R2 objects or a pending invalidation marker; retry reuses them without duplicate records or extra version increments. `material_imports/{runId}/entries/{entryId}` records publication checkpoints. Keep the staging directory until reconciliation is finished.
 
 Published materials have `importReviewStatus: 'pending'`; their admin-only checkpoints include `reviewStatus: 'pending'`, file hashes/public URLs and assigned lessons. `pnpm materials:telegram publication-report --run RUN` exports `publication.csv`, distinguishing published, uploaded, held and rejected files with website paths and reasons. This report is also refreshed after each successful material commit.
 

@@ -10,11 +10,11 @@ This document outlines automated helper scripts designed to assist AI agents and
 
 Use `pnpm materials:asu2learn login`, `scan`, `status`, then review and `publish --apply`. The [ASU2Learn guide](./ASU2LEARN.md) covers links-only collection, university login, multi-lesson assignments, recording playlists and future rescans. Metadata and review checkpoints live directly in Firestore; no course files or videos are downloaded or uploaded.
 
-## Telegram respiratory importer
+## Telegram module bot importer
 
 For ongoing submissions to `@asumedmaterials`, use the persistent, curriculum-wide **[Telegram inbox queue](./TELEGRAM_INBOX.md)**: `pnpm materials:telegram inbox sync`, `inbox analyze`, then review before explicit publication. Firestore remembers all states and decisions; local downloads are disposable.
 
-`pnpm materials:telegram` collects bot files/links into an ignored temporary run, generates a review report, and publishes approved entries only through a separate explicit command. See [TELEGRAM_MATERIALS.md](./TELEGRAM_MATERIALS.md) for login, archive coverage, multi-lesson assignments, review, and resumable R2/Firestore publication. Temporary staging is the explicit exception to the local material-data restriction; the website always reads Firestore.
+`pnpm materials:telegram` supports module-scoped bot imports (`--module year2-cvs` or `--module year2-respiratory`, plus resumable `--loop --max-passes N` collection), collects bot files/links into an ignored temporary run, generates a review report, and publishes approved entries with a single `materials_version/current` increment per batch only through an explicit `publish --apply` command. See [TELEGRAM_MATERIALS.md](./TELEGRAM_MATERIALS.md) for login, archive coverage, multi-lesson assignments, review, and resumable R2/Firestore publication. Temporary staging is the explicit exception to the local material-data restriction; the website always reads Firestore.
 
 ---
 
@@ -47,6 +47,14 @@ node scripts/sync-all-playlists.js --id yr1-intro-physiology-m-fayez-practical
 ---
 
 ## 3. Module & Material Seeding Scripts
+
+- **Year 2 CVS Module Seeder**: [`scripts/seed-cvs-module.mjs`](file:///workspaces/asu_med_materials/scripts/seed-cvs-module.mjs)
+  - **Purpose**: Idempotently normalizes Year 2 chronological order (`year2-blood` order 1, `year2-respiratory` order 2, `year2-cvs` MED203 order 3 `active: true`, `icon: 'heart'`, `color: 'rose'`) via targeted single-doc reads and a single atomic batch commit + 1x `materials_version/current` bump.
+  - **Usage**:
+  ```bash
+  node scripts/seed-cvs-module.mjs --dry-run
+  node scripts/seed-cvs-module.mjs
+  ```
 
 - **Location**: [`scripts/seed-first-year-materials.mjs`](file:///workspaces/asu_med_materials/scripts/seed-first-year-materials.mjs)
 - **Purpose**: Authenticates with Cloud Firestore via Service Account OAuth token, creates and updates First Year curriculum modules (`year1-introduction`, `year1-ict`, `year1-general-pharmacology`, `year1-general-pathology`, `year1-infection`, `year1-locomotor`), and populates all curated study materials with automatic URL deduplication and cache version increments.

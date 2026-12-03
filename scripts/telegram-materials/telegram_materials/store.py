@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .core import MODULE_ID, Stage, identity, link_id, resource_key
+from .core import MODULE_ID, Stage, get_module_profile, identity, link_id, resource_key
 from .files import verify_entry, publication_blocker
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,23 +26,30 @@ def get_db():
     return firestore.client()
 
 
-def catalogue(db) -> tuple[dict, list[dict], list[dict]]:
+def catalogue(db, module_id: str | None = None) -> tuple[dict, list[dict], list[dict]]:
     from google.cloud.firestore_v1.base_query import FieldFilter
-    module = db.collection("modules").document(MODULE_ID).get()
-    if not module.exists or int(module.to_dict().get("year", 0)) != 2:
-        raise ValueError("Existing Year 2 respiratory module was not found")
+    profile = get_module_profile(module_id)
+    module = db.collection("modules").document(profile.module_id).get()
+    if not module.exists or int(module.to_dict().get("year", 0)) != profile.year:
+        raise ValueError(f"Existing Year {profile.year} {profile.label} module ({profile.module_id}) was not found")
     def fetch(collection):
-        return [{**doc.to_dict(), "id": doc.id} for doc in db.collection(collection).where(filter=FieldFilter("moduleId", "==", MODULE_ID)).stream()]
-    return {**module.to_dict(), "id": MODULE_ID}, fetch("lessons"), fetch("materials")
+        return [{**doc.to_dict(), "id": doc.id} for doc in db.collection(collection).where(filter=FieldFilter("moduleId", "==", profile.module_id)).stream()]
+    return {**module.to_dict(), "id": profile.module_id}, fetch("lessons"), fetch("materials")
 
 
-def validate_lessons(entry: dict, lessons: list[dict]) -> None:
+def _stage_catalogue(db, stage: Stage) -> tuple[dict, list[dict], list[dict]]:
+    module_id = stage.profile().module_id
+    return catalogue(db) if module_id == MODULE_ID else catalogue(db, module_id)
+
+
+def validate_lessons(entry: dict, lessons: list[dict], module_id: str | None = None) -> None:
+    profile = get_module_profile(module_id)
     ids = entry.get("lessonIds", [])
     if not ids:
         raise ValueError(f"{entry['id']}: approve at least one existing lesson")
-    valid = {lesson["id"] for lesson in lessons if lesson.get("active") is not False and lesson.get("moduleId") == MODULE_ID}
+    valid = {lesson["id"] for lesson in lessons if lesson.get("active") is not False and lesson.get("moduleId") == profile.module_id}
     if not set(ids).issubset(valid):
-        raise ValueError(f"{entry['id']}: lesson is missing, inactive, or outside respiratory")
+        raise ValueError(f"{entry['id']}: lesson is missing, inactive, or outside {profile.label}")
 
 
 def existing_matches(entry: dict, materials: list[dict], stage: Stage) -> list[str]:
@@ -131,9 +138,10 @@ def put_r2(path: Path, entry: dict) -> str:
 
 
 def build_material(stage: Stage, entry: dict, lessons: list[dict], uploads: dict[str, str]) -> dict:
-    material_id = entry.get("existingMaterialId") or "telegram-resp-" + entry["id"][:32]
-    material = {"id": material_id, "title": entry["title"], "year": 2, "semester": 1,
-                "moduleId": MODULE_ID, "tags": [], "type": "other", "category": "summaries"}
+    profile = stage.profile()
+    material_id = entry.get("existingMaterialId") or profile.id_prefix + entry["id"][:32]
+    material = {"id": material_id, "title": entry["title"], "year": profile.year, "semester": profile.semester,
+                "moduleId": profile.module_id, "tags": [], "type": "other", "category": "summaries"}
     subjects = {lesson["subject"] for lesson in lessons if lesson["id"] in entry["lessonIds"]}
     if len(subjects) == 1:
         material["subject"] = next(iter(subjects))
@@ -220,15 +228,16 @@ def merge_existing(current: dict, incoming: dict, members: list[dict], uploads: 
 def publish(stage: Stage, db, apply: bool = False) -> list[dict]:
     """Validate the complete approved set before any upload or database mutation."""
     from firebase_admin import firestore
-    module, lessons, materials = catalogue(db)
-    if module.get("active") is False or int(module.get("semester", 1)) != 1:
-        raise ValueError("Respiratory module must be visible before publication")
+    profile = stage.profile()
+    module, lessons, materials = _stage_catalogue(db, stage)
+    if module.get("active") is False or int(module.get("semester", profile.semester)) != profile.semester:
+        raise ValueError(f"{profile.label} module ({profile.module_id}) must be visible before publication")
     entries = [entry for entry in stage.entries() if entry.get("status") in {"approved", "published"} and not entry.get("bundledInto") and not entry.get("resolvedTo")]
     if not entries:
         raise ValueError("There are no approved entries")
     plans = []
     for entry in entries:
-        validate_lessons(entry, lessons)
+        validate_lessons(entry, lessons, profile.module_id)
         members = [stage.get(member) for member in entry.get("members", [])] or [entry]
         for member in members:
             if not member:
@@ -241,7 +250,7 @@ def publish(stage: Stage, db, apply: bool = False) -> list[dict]:
         existing_id = entry.get("existingMaterialId")
         if existing_id and existing_id not in {material["id"] for material in materials}:
             raise ValueError("Selected existing material is outside this module or no longer exists")
-        own_id = "telegram-resp-" + entry["id"][:32]
+        own_id = profile.id_prefix + entry["id"][:32]
         own_record = next((material for material in materials if material["id"] == own_id and material.get("importRunId") == stage.setting("run_id")), None)
         unresolved_matches = [match for match in matches if not (own_record and match == own_id)]
         if unresolved_matches and existing_id not in unresolved_matches:
@@ -267,9 +276,9 @@ def publish(stage: Stage, db, apply: bool = False) -> list[dict]:
             recorded = checkpoint.get(transaction=tx)
             # Re-read lesson ownership/visibility inside the commit, not from a stale scrape.
             assigned = [db.collection("lessons").document(lesson_id).get(transaction=tx) for lesson_id in entry["lessonIds"]]
-            if any(not lesson.exists or lesson.to_dict().get("moduleId") != MODULE_ID or lesson.to_dict().get("active") is False for lesson in assigned):
+            if any(not lesson.exists or lesson.to_dict().get("moduleId") != profile.module_id or lesson.to_dict().get("active") is False for lesson in assigned):
                 raise ValueError("Lesson changed during publication; review this entry again")
-            if current.exists and current.to_dict().get("moduleId") != MODULE_ID:
+            if current.exists and current.to_dict().get("moduleId") != profile.module_id:
                 raise ValueError("Material changed modules during publication")
             if recorded.exists:
                 if not current.exists or recorded.to_dict().get("materialId") != ref.id:
@@ -285,17 +294,31 @@ def publish(stage: Stage, db, apply: bool = False) -> list[dict]:
                 tx.create(ref, {**payload, "createdAt": datetime.now(timezone.utc).isoformat()})
             for lesson_id in entry["lessonIds"]:
                 tx.set(db.collection("material_lesson_links").document(link_id(payload["id"], lesson_id)),
-                       {"materialId": payload["id"], "lessonId": lesson_id, "moduleId": MODULE_ID})
+                       {"materialId": payload["id"], "lessonId": lesson_id, "moduleId": profile.module_id})
             tx.set(checkpoint, {"materialId": payload["id"], "lessonIds": entry["lessonIds"], "status": "published", "reviewStatus": "pending",
                                 "files": [{"entryId": member["id"], "sha256": member["sha256"], "url": uploads[member["id"]]} for member in members if member["kind"] == "file"],
                                 "publishedAt": firestore.SERVER_TIMESTAMP})
-            tx.set(run_ref, {"moduleId": MODULE_ID, "status": "publishing", "publishedCount": firestore.Increment(1), "updatedAt": firestore.SERVER_TIMESTAMP}, merge=True)
-            tx.set(db.collection("materials_version").document("current"), {"version": firestore.Increment(1), "updatedAt": firestore.SERVER_TIMESTAMP}, merge=True)
+            tx.set(run_ref, {"moduleId": profile.module_id, "status": "publishing", "publishedCount": firestore.Increment(1),
+                             "catalogueUpdatePending": True, "updatedAt": firestore.SERVER_TIMESTAMP}, merge=True)
 
         commit(transaction)
         entry.update(status="published", materialId=payload["id"])
         stage.save(entry)
         from .curation import publication_report
         publication_report(stage)
-    run_ref.set({"status": "complete", "updatedAt": firestore.SERVER_TIMESTAMP}, merge=True)
+
+    # Bump materials_version/current at most once per batch run (crash-safe on retries via catalogueUpdatePending).
+    finalize_tx = db.transaction()
+
+    @firestore.transactional
+    def finalize_batch(tx):
+        run_snap = run_ref.get(transaction=tx)
+        pending_bump = bool(run_snap.exists and run_snap.to_dict().get("catalogueUpdatePending"))
+        if pending_bump:
+            tx.set(db.collection("materials_version").document("current"),
+                   {"version": firestore.Increment(1), "updatedAt": firestore.SERVER_TIMESTAMP}, merge=True)
+        tx.set(run_ref, {"moduleId": profile.module_id, "status": "complete",
+                         "catalogueUpdatePending": False, "updatedAt": firestore.SERVER_TIMESTAMP}, merge=True)
+
+    finalize_batch(finalize_tx)
     return plans

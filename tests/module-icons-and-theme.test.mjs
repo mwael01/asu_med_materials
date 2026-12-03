@@ -101,6 +101,24 @@ test('getModuleAppearance resolves respiratory module with lungs icon and cyan c
   assert.equal(inferred.colors, MODULE_COLOR_PALETTE.cyan);
 });
 
+test('getModuleAppearance resolves CVS module with heart icon and rose color', () => {
+  const cvs = getModuleAppearance({
+    id: 'year2-cvs',
+    title: 'Cardiovascular System',
+    icon: 'heart',
+    color: 'rose'
+  });
+  assert.equal(cvs.icon, 'heart');
+  assert.equal(cvs.colors, MODULE_COLOR_PALETTE.rose);
+
+  const inferred = getModuleAppearance({
+    id: 'year2-cvs',
+    title: 'Cardiovascular System'
+  });
+  assert.equal(inferred.icon, 'heart');
+  assert.equal(inferred.colors, MODULE_COLOR_PALETTE.rose);
+});
+
 test('moduleConverter preserves icon, color, and order across Firestore serialization', () => {
   const sampleModule = {
     id: 'year2-blood',
