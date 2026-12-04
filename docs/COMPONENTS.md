@@ -22,6 +22,10 @@ This document details all UI components, their props, intended reuse guidelines,
 
 A native, scrollable dialog with five year choices, a Close action, and the reusable CSS-animated `StudyIllustration.astro`. It accepts the cached `modules` catalogue to resolve year destinations without extra reads. The browser controller in `src/scripts/navigation/yearSelector.ts` opens it when a public visitor has no valid stored year; dismissing it leaves the current route intact. Selecting a year saves the preference and navigates to its explicitly active module, or its year directory when none is active. Year-selection triggers reopen it with the saved year highlighted and focused. Animation respects reduced-motion preferences.
 
+#### `DeveloperWelcomeModal.astro`
+
+A native, RTL Arabic `<dialog>` mounted in `Layout.astro` that displays a one-time welcome message from the developer with a clickable WhatsApp contact link (`https://wa.me/201281496590`). Controlled by `src/scripts/navigation/developerWelcome.ts` and persisted via versioned `localStorage` (`asumed_developer_welcome_seen`) with an in-memory fallback in `src/utils/storage.ts`. It excludes `/admin` and `/profile`, defers during active homepage year redirects and while `#year-selector` is open, supports closing via primary button, close icon, `Escape`, or backdrop click, and respects `prefers-reduced-motion`.
+
 ---
 
 ### Navigation & Shell

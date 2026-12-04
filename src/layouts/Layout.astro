@@ -4,6 +4,7 @@ import Navbar from '../components/navigation/Navbar.astro';
 import Footer from '../components/navigation/Footer.astro';
 import BookmarksDrawer from '../components/bookmarks/BookmarksDrawer.astro';
 import MultistageSelector from '../components/selection/MultistageSelector.astro';
+import DeveloperWelcomeModal from '../components/common/DeveloperWelcomeModal.astro';
 import Toast from '../components/common/Toast.astro';
 import PwaInstallToast from '../components/pwa/PwaInstallToast.astro';
 import Analytics from '@vercel/analytics/astro';
@@ -177,6 +178,7 @@ const allModules = await getAllModules(catalogueVersion);
 
     <BookmarksDrawer />
     <MultistageSelector modules={allModules} />
+    <DeveloperWelcomeModal />
     <Toast />
     <PwaInstallToast />
     <Footer />

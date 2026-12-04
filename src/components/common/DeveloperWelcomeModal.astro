@@ -1,0 +1,99 @@
+---
+import { PLATFORM_REGISTRY } from '../../utils/contacts';
+
+const WHATSAPP_DISPLAY_NUMBER = '01281496590';
+const WHATSAPP_HREF = 'https://wa.me/201281496590';
+const whatsappIconPath = PLATFORM_REGISTRY.whatsapp.svgPath;
+---
+
+<dialog
+  id="developer-welcome"
+  dir="rtl"
+  lang="ar"
+  aria-labelledby="developer-welcome-title"
+  class="m-auto w-[calc(100%_-_2rem)] max-w-md max-h-[calc(100dvh_-_2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-emerald-100 dark:border-emerald-900/60 p-0 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xl backdrop:bg-zinc-950/70 backdrop:backdrop-blur-sm"
+>
+  <div class="p-5 sm:p-6 text-start">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <h2 id="developer-welcome-title" class="text-lg sm:text-xl font-bold tracking-tight leading-snug">
+        أهلاً بيك في <span dir="ltr">ASU Med</span> 👋
+      </h2>
+      <button
+        type="button"
+        data-close-developer-welcome
+        aria-label="إغلاق"
+        class="p-1.5 -mt-1 -ml-1 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-500"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="space-y-3.5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+      <p>
+        الموقع ده جمعناه بمجهود كبير، لكنه مش مجهودي لوحدي؛ هو مجهود دفعات كبيرة واللي فاتت، وبيكمل بينا وبمجهودنا عشان نساعد بعض وننجح مع بعض.
+      </p>
+      <p>
+        جمعنا الماتيريالز والفيديوهات والمصادر المجانية في مكان واحد منظم، عشان نوفر على بعض وقت ومجهود البحث. وزي ما كانت النية إن المحتوى يكون مجاني، لازم يفضل مجاني دايماً ومتاح لكل الناس على قد ما نقدر.
+      </p>
+      <p>
+        بالتوفيق للكل، وعسى أن يكون صدقة جارية لينا ولكل من ساهم في نشر المحتوى المجاني للطلاب. رجاءً ادعوا لنا بظهر الغيب 🤍
+      </p>
+      <div class="pt-1 space-y-2.5">
+        <p>
+          لو حابب تسيب ملاحظة أو تساعد في نمو المشروع، تقدر تراسلنا على واتساب:
+        </p>
+        <a
+          href={WHATSAPP_HREF}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-600 hover:text-white dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 dark:hover:bg-emerald-600 dark:hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d={whatsappIconPath} />
+          </svg>
+          <span dir="ltr">{WHATSAPP_DISPLAY_NUMBER}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-5 pt-4 border-t border-zinc-200/80 dark:border-zinc-800">
+      <button
+        type="button"
+        data-close-developer-welcome
+        data-developer-welcome-primary
+        class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+      >
+        ابدأ التصفح
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  #developer-welcome[open] {
+    animation: developer-welcome-appear 180ms ease-out;
+  }
+  @keyframes developer-welcome-appear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #developer-welcome[open] {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { initDeveloperWelcome } from '../../scripts/navigation/developerWelcome';
+  initDeveloperWelcome();
+  document.addEventListener('astro:after-swap', initDeveloperWelcome);
+</script>

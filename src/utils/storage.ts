@@ -5,7 +5,10 @@ const STUDIED_STORAGE_KEY = 'asumed_studied_materials';
 const USER_YEAR_KEY = 'asumed_user_year';
 const USER_MODULE_KEY = 'asumed_user_module';
 const HAS_VISITED_KEY = 'asumed_has_visited';
+const DEVELOPER_WELCOME_KEY = 'asumed_developer_welcome_seen';
+export const DEVELOPER_WELCOME_VERSION = 'v1';
 let memoryYear: AcademicYear | null = null;
+let memoryDeveloperWelcomeSeen = false;
 
 // Bookmarks management
 export function getStoredBookmarkIds(): string[] {
@@ -158,5 +161,26 @@ export function setHasVisited(): void {
     localStorage.setItem(HAS_VISITED_KEY, 'true');
   } catch (err) {
     console.error('Failed to save visited flag to localStorage', err);
+  }
+}
+
+// One-time developer welcome popup persistence
+export function hasSeenDeveloperWelcome(): boolean {
+  if (memoryDeveloperWelcomeSeen) return true;
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(DEVELOPER_WELCOME_KEY) === DEVELOPER_WELCOME_VERSION;
+  } catch {
+    return memoryDeveloperWelcomeSeen;
+  }
+}
+
+export function markDeveloperWelcomeSeen(): void {
+  memoryDeveloperWelcomeSeen = true;
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(DEVELOPER_WELCOME_KEY, DEVELOPER_WELCOME_VERSION);
+  } catch {
+    /* Keep dismissed for this session even when storage is blocked. */
   }
 }
