@@ -16,7 +16,8 @@ test('CVS subject teachers group individual sources and leave official recording
     importSources: ['https://asu2learn.asu.edu.eg/medicine/course/view.php?id=621'] };
   const teachers = subjectTeachers([independent, official]);
   assert.ok(usesSubjectTeachers(moduleId));
-  assert.ok(!usesSubjectTeachers('year2-respiratory'));
+  assert.ok(usesSubjectTeachers('year2-respiratory'));
+  assert.ok(!usesSubjectTeachers('year1-foundation'));
   assert.equal(teachers.length, 1);
   assert.deepEqual(teachers[0].items, [independent]);
   assert.match(subjectTeacherPath(moduleId, subject, teachers[0].key), /^\/module\/year2-cvs\/cardiology\/teacher\/doctor-/);

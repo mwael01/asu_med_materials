@@ -8,7 +8,7 @@ import { isFlashcards, studyEntries } from './studyContent';
 import { isDepartmentMaterial } from './teacherGrouping';
 
 export function usesSubjectTeachers(moduleId: string): boolean {
-  return moduleId === 'year2-cvs';
+  return moduleId === 'year2-cvs' || moduleId === 'year2-respiratory';
 }
 
 export function subjectTeacherPath(moduleId: string, subject: string, key: string): string {

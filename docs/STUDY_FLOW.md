@@ -4,7 +4,7 @@
 
 Students choose their academic year once, stored as `asumed_user_year` in localStorage. Home lists that year's active curriculum modules. Each module opens its subject directory; each subject opens an ordered lesson list; each lesson opens doctor cards; each doctor opens a shared video/document/link workspace.
 
-MED203 opens a teacher directory from each subject. Individual teacher workspaces group their resources across that subject. Teacher workspaces organize resources by their assigned lessons. Resources without a lesson appear under Other materials. Faculty & Department Staff opens a list of lessons that have staff materials, and each lesson opens its existing department workspace. Numbered lectures without resources appear as syllabus text.
+Cardiovascular System and Respiratory subjects open a teacher directory when teachers are available. The subject navigation also opens the ordered Lessons view and shows Practical and Revisions when they contain materials. Teacher workspaces group their resources by lesson. Resources without a lesson appear under Other materials. Faculty & Department Staff opens a list of lessons with staff resources, each linked to its department workspace. Numbered lectures remain browsable in Lessons, including when a lecture has no resources.
 
 Subject cards have taller rows with subject-specific medical icons in soft-colored left panels; lesson cards carry the same subject treatment. Module pages contain only subject navigation. Materials without a matching subject remain available through discovery and search.
 
@@ -16,8 +16,8 @@ Routes:
 | --- | --- |
 | `/` | Saved year's modules |
 | `/module/[id]` | Subject cards |
-| `/module/[id]/[subject]` | Lessons, unassigned subject resources, and general links |
-| `/module/year2-cvs/[subject]/teacher/[teacherKey]` | CVS teacher workspace, or the staff lesson directory for `department` |
+| `/module/[id]/[subject]` | Subject browsing with optional `?view=lessons`, `?view=practical`, or `?view=revision` for CVS and Respiratory |
+| `/module/[id]/[subject]/teacher/[teacherKey]` | CVS or Respiratory teacher workspace, or the staff lesson directory for `department` |
 | `/module/[id]/[subject]/lesson/[lessonId]` | Doctors, flashcards, and resources without a doctor |
 | `/module/[id]/[subject]/lesson/[lessonId]/doctor/[doctorKey]` | Doctor workspace; `?item=` selects an original source item |
 | `/videos`, `/pdfs`, `/flashcards` | Saved-year discovery grouped by module and subject |
@@ -52,7 +52,7 @@ Moving a lesson between subjects or modules requires unassigning its materials f
 
 Videos, PDFs, and Links tabs appear only when populated. Tab arrows, Home, and End work with keyboard focus. Selecting another type stops the previous video/embed. Mobile places the materials panel below the viewer. Non-embeddable materials offer Open original. Copy link includes the selected item key.
 
-CVS teacher workspaces wait for a resource selection before requesting the video or document. A shared `?item=` URL opens that item directly. The PDF reader code starts loading when a PDF is selected.
+CVS and Respiratory teacher workspaces wait for a resource selection before requesting the video or document. A shared `?item=` URL opens that item directly. The PDF reader code starts loading when a PDF is selected.
 
 Hosted PDFs on `asumed.eduvour.com/materials/sha256/`, direct `.pdf` files, and local Study Folder blobs stream and render inline across desktop and mobile devices via an integrated PDF.js reader (`src/components/study/PdfViewer.astro` and `src/scripts/study/pdfViewerController.ts`). The reader uses local workers (`/vendor/pdfjs/pdf.worker.min.mjs`), cMaps, and standard fonts, with HTTP range-request chunk streaming, High-DPI canvas rendering, touch swipe slide-flipping, page jump, and zoom/fit-width controls. Google Drive files (`drive.google.com/file/d/...`, `docs.google.com/...`) and web views continue to embed cleanly via their native preview iframes. Both the standalone viewer and doctor workspace provide Download for hosted PDFs and images. `/api/material-download` resolves the selected document from the public Firestore catalogue and streams it with an attachment filename; arbitrary URLs and redirects are rejected. Students can also download files into their offline Study Folder (`showDirectoryPicker`) and read local copies with 0 MB quota usage.
 

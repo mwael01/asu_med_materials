@@ -14,14 +14,12 @@ import { lessonsForSubject, lessonPath, isRevisionLesson } from '../../../utils/
 import { studyEntries } from '../../../utils/studyContent';
 import { isMaterialAssignedToLesson } from '../../../utils/materialLessonLinks';
 import { departmentLessons, subjectTeachers, usesSubjectTeachers } from '../../../utils/subjectTeachers';
-import { isDepartmentMaterial } from '../../../utils/teacherGrouping';
-import { isPracticalImageMaterial } from '../../../utils/practicalImages';
 import { buildSubjectSeo, buildSubjectJsonLd, resolveSiteOrigin } from '../../../utils/seo';
 
 const version = await getMaterialsVersionFromFirestore();
 const module = await getModuleById(Astro.params.id || '', version);
 if (!module) return Astro.redirect('/404');
-const oldCvsSubject = usesSubjectTeachers(module.id) &&
+const oldCvsSubject = module.id === 'year2-cvs' &&
   ({ anatomy: 'anatomy-embryology', 'clinical-lectures': 'cardiology' } as Record<string, string>)[Astro.params.subject || ''];
 if (oldCvsSubject && module.subjects.some(item => subjectToSlug(item) === oldCvsSubject)) {
   return Astro.redirect(`/module/${module.id}/${oldCvsSubject}`, 302);
@@ -83,16 +81,33 @@ const teachers = teacherFlow ? subjectTeachers(materials) : [];
 const staffLessonIds = new Set(teacherFlow ? departmentLessons(subjectLessons, materials).map(lesson => lesson.id) : []);
 const hasDepartment = staffLessonIds.size > 0;
 const teacherMaterialIds = new Set(teachers.flatMap(teacher => teacher.items.map(item => item.id)));
-const syllabus = teacherFlow ? subjectLessons.filter(lesson => lesson.lectureNumbers?.length || lesson.sessionWeeks?.length) : [];
-const syllabusIds = new Set(syllabus.map(lesson => lesson.id));
+const populated = new Set(subjectLessons.filter(lesson =>
+  materials.some(material => isMaterialAssignedToLesson(material, lesson))
+).map(lesson => lesson.id));
+const isPractical = (lesson: typeof subjectLessons[number]) =>
+  lesson.revisionType === 'practical' || Boolean(lesson.sessionWeeks?.length) ||
+  /(?:-practical$|-session-)/.test(lesson.id);
 
-// Regular syllabus lessons are always visible to preserve complete curriculum structure
-const regularLessons = subjectLessons.filter(l => !syllabusIds.has(l.id) && !isRevisionLesson(l));
+const regularLessons = subjectLessons.filter(lesson =>
+  !isRevisionLesson(lesson) && (!teacherFlow || !isPractical(lesson))
+);
+const practicalLessons = teacherFlow
+  ? subjectLessons.filter(lesson => isPractical(lesson) && populated.has(lesson.id))
+  : [];
+const revisionLessons = subjectLessons.filter(lesson =>
+  isRevisionLesson(lesson) && populated.has(lesson.id) && (!teacherFlow || !isPractical(lesson))
+);
 
-// Revision lessons (Practical, Assessments, Finals) are displayed only if they contain materials
-const revisionLessons = subjectLessons.filter(l => !syllabusIds.has(l.id) && isRevisionLesson(l) &&
-  materials.some(m => isMaterialAssignedToLesson(m, l) && !teacherMaterialIds.has(m.id) &&
-    !(staffLessonIds.has(l.id) && isDepartmentMaterial(m) && !isPracticalImageMaterial(m))));
+const browseOptions = [
+  ...(teachers.length || hasDepartment ? [{ key: 'teachers', title: 'Teachers' }] : []),
+  ...(regularLessons.length ? [{ key: 'lessons', title: 'Lessons' }] : []),
+  ...(practicalLessons.length ? [{ key: 'practical', title: 'Practical' }] : []),
+  ...(revisionLessons.length ? [{ key: 'revision', title: 'Revisions' }] : [])
+];
+const view = browseOptions.find(option => option.key === Astro.url.searchParams.get('view')) ?? browseOptions[0];
+const subjectHref = `/module/${module.id}/${subjectSlug}`;
+const selectedLessons = view?.key === 'practical' ? practicalLessons
+  : view?.key === 'revision' ? revisionLessons : regularLessons;
 
 const unassigned = materials.filter(item => !teacherMaterialIds.has(item.id) &&
   !subjectLessons.some(lesson => isMaterialAssignedToLesson(item, lesson)));
@@ -102,7 +117,7 @@ const isGeneralLink = (item: typeof materials[number]) => {
 };
 const links = unassigned.filter(isGeneralLink);
 const resources = unassigned.filter(item => !isGeneralLink(item));
-const visibleLessons = [...syllabus, ...regularLessons, ...revisionLessons];
+const visibleLessons = [...regularLessons, ...practicalLessons, ...revisionLessons];
 const seo = buildSubjectSeo(module, subject, visibleLessons, materials.length);
 const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, subject, visibleLessons);
 ---
@@ -117,31 +132,44 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
 >
   <PageHeading title={subject} />
 
-  {teacherFlow && <SubjectTeacherDirectory moduleId={module.id} subject={subject} teachers={teachers} hasDepartment={hasDepartment} />}
+  {teacherFlow && browseOptions.length > 1 && (
+    <nav aria-label="Browse subject materials" class="mb-5 flex flex-wrap gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      {browseOptions.map(option => (
+        <a
+          href={option === browseOptions[0] ? subjectHref : `${subjectHref}?view=${option.key}`}
+          aria-current={option === view ? 'page' : undefined}
+          class="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 aria-[current=page]:bg-rose-50 aria-[current=page]:text-rose-800 dark:hover:bg-zinc-800 dark:aria-[current=page]:bg-rose-950 dark:aria-[current=page]:text-rose-200"
+        >{option.title}</a>
+      ))}
+    </nav>
+  )}
 
-  {(!teacherFlow || regularLessons.length > 0) && <section class:list={{ 'mt-8': teachers.length > 0 || hasDepartment }}>
-    <h2 class="text-base font-semibold mb-4">Lessons</h2>
-    <NavigationCards
-      items={regularLessons.map(lesson => ({
-        title: lesson.title,
-        href: lessonPath(lesson),
-        subject
-      }))}
-      emptyMessage="No lessons available yet."
-    />
-  </section>}
+  {teacherFlow && view?.key === 'teachers' && (
+    <SubjectTeacherDirectory moduleId={module.id} subject={subject} teachers={teachers} hasDepartment={hasDepartment} />
+  )}
 
-  <!-- Revision Lessons (hidden if empty) -->
-  {revisionLessons.length > 0 && (
-    <section class="mt-8">
-      <h2 class="text-base font-semibold mb-4">Revisions</h2>
+  {(!teacherFlow || (view && view.key !== 'teachers')) && (
+    <section>
+      <h2 class="mb-4 text-base font-semibold">{teacherFlow ? view?.title : 'Lessons'}</h2>
       <NavigationCards
-        items={revisionLessons.map(lesson => ({
+        items={(teacherFlow ? selectedLessons : regularLessons).map(lesson => ({
           title: lesson.title,
           href: lessonPath(lesson),
           subject
         }))}
+        emptyMessage="No lessons available yet."
       />
+    </section>
+  )}
+
+  {!teacherFlow && revisionLessons.length > 0 && (
+    <section class="mt-8">
+      <h2 class="mb-4 text-base font-semibold">Revisions</h2>
+      <NavigationCards items={revisionLessons.map(lesson => ({
+        title: lesson.title,
+        href: lessonPath(lesson),
+        subject
+      }))} />
     </section>
   )}
 
