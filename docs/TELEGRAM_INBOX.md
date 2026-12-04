@@ -1,6 +1,6 @@
 # Telegram materials inbox
 
-Forward or upload new materials to https://t.me/asumedmaterials, then ask the assistant to **process the materials inbox**. Processing is on demand. It reads existing and new posts using the authenticated Telegram account, analyzes evidence, and prepares review decisions. It does not automatically publish or run in the background.
+Forward or upload new materials to https://t.me/asumedmaterials, then ask the assistant to **process the materials inbox**. Processing is on demand. It reads posts using the authenticated Telegram account, analyzes evidence, and prepares review decisions. A request to add, import, process, or publish inbox materials authorizes publishing the validated results in the same run. A request for review or preview only ends at the preview.
 
 The workflow covers existing visible modules and active lessons across the website. The older respiratory bot importer remains available separately; see [TELEGRAM_MATERIALS.md](./TELEGRAM_MATERIALS.md).
 
@@ -59,7 +59,7 @@ When asked to process the inbox:
 2. Read each item's source caption/provenance, extracted text and image previews. Inspect more pages when the bounded evidence does not establish coverage. For audio/video without descriptive context, hold it until its content can be identified; do not invent a topic or author.
 3. Match the content against live Firestore modules/lessons, covering all applicable lessons. Group related recordings into one ordered playlist and related document/image pages into one ordered document bundle. Keep documents and recordings in separate materials. For Moodle/ASU2Learn materials, always use `author: 'ASU Faculty Staff'` and the lesson's Faculty & Department Staff folder, including mirrored files and named-speaker recordings. Other materials with unidentified authors stay unset.
 4. Use checksums for file identity, Telegram media IDs for oversized attachments and canonical URLs for links. Different checksums are separate editions even when the filename or source post is the same. Reuse an exact existing material to add lesson associations. Never merge title-only similarities. An asset can have separate reviewed destinations in different modules, while R2 stores one hash-addressed object.
-5. Save a reason for every decision. Report proposed titles, authors, module/lesson coverage, grouping, held items and duplicate actions. Stop for the user's review before approving or applying publication.
+5. Save a reason for every decision. Hold unresolved items and continue with the validated portion. When the request authorizes publication, run the approval and apply commands directly. Report what was published, where it appears, and which items were held or matched existing assets.
 
 ```bash
 pnpm materials:telegram inbox decide --batch BATCH_ID --item ITEM_ID \
@@ -84,19 +84,19 @@ Use repeated `--item-title 'ITEM_ID=Reviewed title'` for readable playlist/docum
 
 For an explicitly requested classification correction, add `--replace-lessons` to a `reuse` decision. Its review preview includes the old and proposed lesson IDs. Publication replaces the existing assignments and updates the subject/legacy lesson field atomically, preserving the material ID, title, author and bookmarks. It binds the original assignment snapshot and refuses concurrent assignment changes. Ordinary reuse only adds associations. Shared YouTube playlists use their playlist ID for identity, ignoring sharing parameters such as `si`, while original source posts remain in the queue audit.
 
-## Publish after explicit approval
+## Publish reviewed materials
 
 ```bash
 # Read-only preview; no approval, uploads or catalogue changes:
 pnpm materials:telegram inbox publish --batch BATCH_ID
 
-# Only after user approval of the concrete review:
+# For a request that authorizes publication:
 pnpm materials:telegram inbox approve --batch BATCH_ID
 pnpm materials:telegram inbox publish --batch BATCH_ID --apply
 pnpm materials:telegram inbox status
 ```
 
-Approval binds exact decisions and source revisions. Publication refetches source posts, validates curriculum and identities, and verifies actual file size, checksum and format before any upload. R2 objects have immutable hash paths, correct MIME, inline disposition and verified public bytes. Existing verified objects are reused. A transaction commits each destination's material, lesson links, asset identities and checkpoint together. After every destination commits, one final transaction increments the catalogue and duplicate-index version once for the whole batch. A durable pending marker lets interrupted batches resume and invalidate the cache once, without republishing completed destinations or changing material IDs/bookmarks. Completed retries skip unchanged batch writes. A failure can leave an unreferenced verified R2 object; retry reuses it.
+The approval command binds exact decisions and source revisions as part of the publication workflow. Publication refetches source posts, validates curriculum and identities, and verifies actual file size, checksum and format before any upload. R2 objects have immutable hash paths, correct MIME, inline disposition and verified public bytes. Existing verified objects are reused. A transaction commits each destination's material, lesson links, asset identities and checkpoint together. After every destination commits, one final transaction increments the catalogue and duplicate-index version once for the whole batch. A durable pending marker lets interrupted batches resume and invalidate the cache once, without republishing completed destinations or changing material IDs/bookmarks. Completed retries skip unchanged batch writes. A failure can leave an unreferenced verified R2 object; retry reuses it.
 
 Each uploaded material/plan has `importReviewStatus: pending` / `reviewStatus: pending` for later audit. This does not add student-facing badges. Multiple lesson assignments use `material_lesson_links`. PDFs use the existing PDF.js viewer; images use the image viewer. Audio and video use ordered playlist tracks (`mediaKind: audio | video`) in both lesson and standalone players, with native playback and download actions for hosted files. Oversized Telegram recordings/files offer an external source action.
 
