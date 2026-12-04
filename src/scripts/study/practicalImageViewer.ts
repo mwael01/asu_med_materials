@@ -44,7 +44,7 @@ export function initPracticalImageViewers(): void {
       get('[data-image-title]').textContent = current.title;
       const author = get('[data-image-author]'); author.textContent = current.author || ''; author.hidden = !current.author;
       updateImageCaption(root, true, current.description, current.sourceUrls);
-      get<HTMLAnchorElement>('[data-image-download]').href = getDocumentDownloadUrl(current.url, current.materialId, current.id) || current.url;
+      get<HTMLAnchorElement>('[data-image-download]').href = getDocumentDownloadUrl(current.url, current.materialId, current.id, current.title) || current.url;
       refresh();
       const url = new URL(location.href); url.searchParams.set('image', current.key); history.replaceState(null, '', url);
       buttons[index]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });

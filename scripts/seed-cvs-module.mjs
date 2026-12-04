@@ -34,20 +34,19 @@ const CVS_MODULE = {
   icon: 'heart',
   color: 'rose',
   subjects: [
-    'Anatomy',
-    'Histology',
     'Physiology',
+    'Anatomy & Embryology',
+    'Histology',
     'Biochemistry',
-    'Pathology',
     'Pharmacology',
+    'Pathology',
     'Microbiology',
-    'Parasitology',
-    'Clinical Lectures'
+    'Cardiology'
   ],
   description:
-    'Anatomy, histology, physiology, biochemistry, pathology, pharmacology, microbiology, parasitology, and clinical aspects of the cardiovascular system.',
+    'Year 2 cardiovascular syllabus, practical sessions, teacher materials, and clinical cardiology.',
   descriptionAr:
-    'تشريح، هستولوجي، فسيولوجي، كيمياء حيوية، باثولوجي، فارما، ميكروبيولوجي، طفيليات، ومحاضرات إكلينيكية للقلب والأوعية الدموية.'
+    'منهج القلب والأوعية الدموية للفرقة الثانية، والجلسات العملية، ومواد المذاكرة، ومحاضرات أمراض القلب.'
 };
 
 const YEAR2_STATUS_UPDATES = [
@@ -232,7 +231,8 @@ async function main() {
       update: {
         name: `${docPrefix}/modules/${CVS_MODULE.id}`,
         fields: toFirestoreFields(CVS_MODULE)
-      }
+      },
+      updateMask: { fieldPaths: Object.keys(CVS_MODULE) }
     });
     summary.push(`${cvsDoc ? 'UPDATE' : 'CREATE'} modules/${CVS_MODULE.id}: code=${CVS_MODULE.code}, order=${CVS_MODULE.order}, active=${CVS_MODULE.active}, icon=${CVS_MODULE.icon}, color=${CVS_MODULE.color}`);
   } else {

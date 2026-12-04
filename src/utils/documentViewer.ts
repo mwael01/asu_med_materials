@@ -43,7 +43,7 @@ export function getDocumentDownloadPath(materialId: string, documentId: string):
 
 /**
  * Resolves the direct download URL for a document.
- * Returns /api/material-download for hosted R2 files.
+ * Returns a download path the service worker can serve directly from R2.
  * Returns direct Google Drive download link (export=download) for Google Drive files.
  * Returns direct URL for direct document links.
  * Returns null for non-downloadable external websites.
@@ -60,15 +60,10 @@ export function getDocumentDownloadUrl(
   // HTML downloads run in the browser; the CDN challenges server HTML requests.
   if (isHostedHtmlDocument(clean)) return clean;
 
-  // 1. Hosted R2 document via internal streaming attachment endpoint
+  // 1. Hosted R2 document with the existing attachment endpoint as a fallback.
   if (isHostedDocumentUrl(clean)) {
-    if (materialId && documentId) {
-      return getDocumentDownloadPath(materialId, documentId);
-    }
-    if (materialId) {
-      return `/api/material-download?material=${encodeURIComponent(materialId)}`;
-    }
-    const params = new URLSearchParams({ url: clean });
+    const params = materialId ? new URLSearchParams({ material: materialId, source: clean }) : new URLSearchParams({ url: clean });
+    if (materialId && documentId) params.set('document', documentId);
     if (title) params.set('filename', title);
     return `/api/material-download?${params.toString()}`;
   }

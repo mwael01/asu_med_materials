@@ -59,7 +59,7 @@ const appearances: { pattern: RegExp; appearance: SubjectAppearance }[] = [
   { pattern: /genetic/i, appearance: { icon: 'dna', colors: 'bg-fuchsia-950/50 text-fuchsia-300 dark:bg-fuchsia-950/50 dark:text-fuchsia-300' } },
   { pattern: /\bict\b|computer|informatics/i, appearance: { icon: 'monitor', colors: 'bg-sky-950/50 text-sky-300 dark:bg-sky-950/50 dark:text-sky-300' } },
   { pattern: /presentation|communication/i, appearance: { icon: 'presentation', colors: 'bg-indigo-950/50 text-indigo-300 dark:bg-indigo-950/50 dark:text-indigo-300' } },
-  { pattern: /clinical|medicine|surgery|pediatric|gyn[ae]+c|obstetric/i, appearance: { icon: 'stethoscope', colors: 'bg-pink-950/50 text-pink-300 dark:bg-pink-950/50 dark:text-pink-300' } },
+  { pattern: /cardiology|clinical|medicine|surgery|pediatric|gyn[ae]+c|obstetric/i, appearance: { icon: 'stethoscope', colors: 'bg-pink-950/50 text-pink-300 dark:bg-pink-950/50 dark:text-pink-300' } },
 ];
 
 const defaultAppearance: SubjectAppearance = {

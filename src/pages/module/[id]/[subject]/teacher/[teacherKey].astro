@@ -1,0 +1,55 @@
+---
+import Layout from '../../../../../layouts/Layout.astro';
+import PageHeading from '../../../../../components/common/PageHeading.astro';
+import NavigationCards from '../../../../../components/common/NavigationCards.astro';
+import DoctorPlayer from '../../../../../components/study/DoctorPlayer.astro';
+import { getModuleById } from '../../../../../data/modules';
+import { getMaterialsByModuleAndSubject } from '../../../../../data/materials';
+import { getPublicLessons } from '../../../../../data/catalogue.server';
+import { getMaterialsVersionFromFirestore } from '../../../../../firebase/firestore';
+import { findLessonDoctor, lessonPath, lessonsForSubject } from '../../../../../utils/lessons';
+import { subjectToSlug } from '../../../../../utils/slug';
+import { studyEntries } from '../../../../../utils/studyContent';
+import { departmentLessons, subjectTeacherPath, subjectTeachers, usesSubjectTeachers } from '../../../../../utils/subjectTeachers';
+
+const { id = '', subject: slug, teacherKey = '' } = Astro.params;
+if (!usesSubjectTeachers(id)) return Astro.redirect('/404');
+
+const version = await getMaterialsVersionFromFirestore();
+const module = await getModuleById(id, version);
+const subject = module?.subjects.find(name => subjectToSlug(name) === slug);
+if (!module || !subject) return Astro.redirect('/404');
+
+const materials = await getMaterialsByModuleAndSubject(id, subject, version);
+const department = teacherKey === 'department';
+const teachers = subjectTeachers(materials);
+const teacher = department ? undefined : findLessonDoctor(teachers, teacherKey);
+const staffLessons = department
+  ? departmentLessons(lessonsForSubject(await getPublicLessons(version), id, subject), materials)
+  : [];
+if ((!department && !teacher) || (department && !staffLessons.length)) return Astro.redirect('/404');
+if (teacher && teacher.key !== teacherKey) {
+  return Astro.redirect(subjectTeacherPath(id, subject, teacher.key) + Astro.url.search, 302);
+}
+
+const title = teacher?.name || 'Faculty & Department Staff';
+const backHref = `/module/${id}/${subjectToSlug(subject)}`;
+const crumbs = [
+  { title: module.title, href: `/module/${id}`, isModule: true, year: module.year },
+  { title: subject, href: backHref },
+  { title }
+];
+---
+
+<Layout title={`${title} | ${subject} | ASU Med`} crumbs={crumbs} backHref={backHref}>
+  <PageHeading title={title} />
+  {teacher ? (
+    <DoctorPlayer entries={studyEntries(teacher.items)} materials={teacher.items} deferMedia />
+  ) : (
+    <NavigationCards items={staffLessons.map(lesson => ({
+      title: lesson.title,
+      href: `${lessonPath(lesson)}/doctor/department`,
+      subject
+    }))} />
+  )}
+</Layout>

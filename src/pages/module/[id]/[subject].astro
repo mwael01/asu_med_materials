@@ -3,6 +3,8 @@ import Layout from '../../../layouts/Layout.astro';
 import PageHeading from '../../../components/common/PageHeading.astro';
 import NavigationCards from '../../../components/common/NavigationCards.astro';
 import ResourceGrid from '../../../components/materials/ResourceGrid.astro';
+import SubjectTeacherDirectory from '../../../components/study/SubjectTeacherDirectory.astro';
+import SubjectSyllabus from '../../../components/study/SubjectSyllabus.astro';
 import type { NavCrumb } from '../../../types/navigation';
 import { getModuleById, getAllModules } from '../../../data/modules';
 import { getMaterialsByModuleAndSubject } from '../../../data/materials';
@@ -12,11 +14,19 @@ import { subjectToSlug } from '../../../utils/slug';
 import { lessonsForSubject, lessonPath, isRevisionLesson } from '../../../utils/lessons';
 import { studyEntries } from '../../../utils/studyContent';
 import { isMaterialAssignedToLesson } from '../../../utils/materialLessonLinks';
+import { departmentLessons, subjectTeachers, usesSubjectTeachers } from '../../../utils/subjectTeachers';
+import { isDepartmentMaterial } from '../../../utils/teacherGrouping';
+import { isPracticalImageMaterial } from '../../../utils/practicalImages';
 import { buildSubjectSeo, buildSubjectJsonLd, resolveSiteOrigin } from '../../../utils/seo';
 
 const version = await getMaterialsVersionFromFirestore();
 const module = await getModuleById(Astro.params.id || '', version);
 if (!module) return Astro.redirect('/404');
+const oldCvsSubject = usesSubjectTeachers(module.id) &&
+  ({ anatomy: 'anatomy-embryology', 'clinical-lectures': 'cardiology' } as Record<string, string>)[Astro.params.subject || ''];
+if (oldCvsSubject && module.subjects.some(item => subjectToSlug(item) === oldCvsSubject)) {
+  return Astro.redirect(`/module/${module.id}/${oldCvsSubject}`, 302);
+}
 const subject = module.subjects.find(item => subjectToSlug(item) === Astro.params.subject);
 if (!subject) return Astro.redirect('/404');
 
@@ -69,21 +79,34 @@ const crumbs: NavCrumb[] = [
 ];
 
 const subjectLessons = lessonsForSubject(allLessons, module.id, subject);
+const teacherFlow = usesSubjectTeachers(module.id);
+const teachers = teacherFlow ? subjectTeachers(materials) : [];
+const staffLessonIds = new Set(teacherFlow ? departmentLessons(subjectLessons, materials).map(lesson => lesson.id) : []);
+const hasDepartment = staffLessonIds.size > 0;
+const teacherMaterialIds = new Set(teachers.flatMap(teacher => teacher.items.map(item => item.id)));
+const syllabus = teacherFlow ? subjectLessons.filter(lesson => lesson.lectureNumbers?.length || lesson.sessionWeeks?.length) : [];
+const syllabusIds = new Set(syllabus.map(lesson => lesson.id));
+const linkedSyllabusIds = new Set(syllabus.filter(lesson =>
+  materials.some(item => isMaterialAssignedToLesson(item, lesson))
+).map(lesson => lesson.id));
 
 // Regular syllabus lessons are always visible to preserve complete curriculum structure
-const regularLessons = subjectLessons.filter(l => !isRevisionLesson(l));
+const regularLessons = subjectLessons.filter(l => !syllabusIds.has(l.id) && !isRevisionLesson(l));
 
 // Revision lessons (Practical, Assessments, Finals) are displayed only if they contain materials
-const revisionLessons = subjectLessons.filter(l => isRevisionLesson(l) && materials.some(m => isMaterialAssignedToLesson(m, l)));
+const revisionLessons = subjectLessons.filter(l => !syllabusIds.has(l.id) && isRevisionLesson(l) &&
+  materials.some(m => isMaterialAssignedToLesson(m, l) && !teacherMaterialIds.has(m.id) &&
+    !(staffLessonIds.has(l.id) && isDepartmentMaterial(m) && !isPracticalImageMaterial(m))));
 
-const unassigned = materials.filter(item => !subjectLessons.some(lesson => isMaterialAssignedToLesson(item, lesson)));
+const unassigned = materials.filter(item => !teacherMaterialIds.has(item.id) &&
+  !subjectLessons.some(lesson => isMaterialAssignedToLesson(item, lesson)));
 const isGeneralLink = (item: typeof materials[number]) => {
   const entries = studyEntries([item]);
   return entries.length > 0 && entries.every(entry => entry.tab === 'links');
 };
 const links = unassigned.filter(isGeneralLink);
 const resources = unassigned.filter(item => !isGeneralLink(item));
-const visibleLessons = [...regularLessons, ...revisionLessons];
+const visibleLessons = [...syllabus, ...regularLessons, ...revisionLessons];
 const seo = buildSubjectSeo(module, subject, visibleLessons, materials.length);
 const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, subject, visibleLessons);
 ---
@@ -98,8 +121,11 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
 >
   <PageHeading title={subject} />
 
-  <!-- Regular Lessons (always shown, even if empty) -->
-  <section>
+  {teacherFlow && <SubjectTeacherDirectory moduleId={module.id} subject={subject} teachers={teachers} hasDepartment={hasDepartment} />}
+
+  <SubjectSyllabus lessons={syllabus} linkedLessonIds={linkedSyllabusIds} open={!teachers.length && !hasDepartment} />
+
+  {(!teacherFlow || regularLessons.length > 0) && <section class:list={{ 'mt-8': teachers.length > 0 || hasDepartment }}>
     <h2 class="text-base font-semibold mb-4">Lessons</h2>
     <NavigationCards
       items={regularLessons.map(lesson => ({
@@ -109,7 +135,7 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
       }))}
       emptyMessage="No lessons available yet."
     />
-  </section>
+  </section>}
 
   <!-- Revision Lessons (hidden if empty) -->
   {revisionLessons.length > 0 && (
@@ -137,5 +163,9 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
       <h2 class="text-base font-semibold mb-4">Links</h2>
       <ResourceGrid materials={links} />
     </section>
+  )}
+
+  {teacherFlow && !teachers.length && !hasDepartment && !visibleLessons.length && !unassigned.length && (
+    <p class="py-6 text-sm text-zinc-500">No study materials are available for this subject yet.</p>
   )}
 </Layout>

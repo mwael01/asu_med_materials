@@ -107,7 +107,11 @@ test('download action follows the active hosted document and hides for external 
   const { root, items } = await playerHarness([hosted, playerEntry('links', 'external', 'links')]);
   const download = root.querySelector('[data-study-download]');
   assert.equal(download.hidden, false);
-  assert.equal(download.href, '/api/material-download?material=notes&document=page-1');
+  const downloadUrl = new URL(download.href, 'https://example.org');
+  assert.equal(downloadUrl.pathname, '/api/material-download');
+  assert.equal(downloadUrl.searchParams.get('material'), 'notes');
+  assert.equal(downloadUrl.searchParams.get('document'), 'page-1');
+  assert.equal(downloadUrl.searchParams.get('source'), hosted.url);
   items[1].dispatch('click');
   assert.equal(download.hidden, true);
 });

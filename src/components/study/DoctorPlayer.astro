@@ -6,22 +6,23 @@ import ImageCaption from './ImageCaption.astro';
 import DocumentImage from './DocumentImage.astro';
 import PdfViewer from './PdfViewer.astro';
 import { legacyMaterialPath } from '../../utils/studyContent';
-interface Props { entries: StudyEntry[]; materials: MaterialItem[] }
-const { entries, materials } = Astro.props;
+interface Props { entries: StudyEntry[]; materials: MaterialItem[]; deferMedia?: boolean }
+const { entries, materials, deferMedia = false } = Astro.props;
 const labels: Record<StudyTab, string> = { videos: 'Videos', audio: 'Audio', pdfs: 'PDFs', interactive: 'Interactive', links: 'Links' };
 const tabs = (['videos', 'audio', 'pdfs', 'interactive', 'links'] as const).filter(tab => entries.some(entry => entry.tab === tab));
 const initialEntry = entries[0];
 ---
-<div data-doctor-player>
+<div data-doctor-player data-defer-media={deferMedia ? '' : undefined}>
   <script type="application/json" data-study-entries set:html={JSON.stringify(entries).replace(/</g, '\\u003c')} />
   {entries.length ? (
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-5 items-start">
-      <section aria-label="Study viewer" class="min-w-0">
+      <section aria-label="Study viewer" data-study-viewer class="min-w-0 scroll-mt-20" hidden={deferMedia}>
         <div data-study-viewport class="rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 relative">
           <iframe data-study-frame title="Study material" class="w-full aspect-video" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <p data-study-media-loading role="status" class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-zinc-500 dark:text-zinc-400" hidden>Loading preview…</p>
           <InteractiveDocument />
-          <video data-study-video class="w-full aspect-video" controls playsinline hidden></video>
-          <audio data-study-audio class="w-full my-6" controls preload="metadata" hidden></audio>
+          <video data-study-video class="w-full aspect-video" controls playsinline preload="none" hidden></video>
+          <audio data-study-audio class="w-full my-6" controls preload="none" hidden></audio>
           <DocumentImage data-study-image alt="Study material" hidden />
           <ImageCaption />
           <PdfViewer id="doctor-pdf-viewer" class="w-full h-[70vh] min-h-[460px]" hidden />
@@ -54,8 +55,8 @@ const initialEntry = entries[0];
         </div>
         <p data-study-status role="status" class="text-xs text-zinc-500 mt-3"></p>
       </section>
-      <aside aria-label="Lesson materials" class="min-w-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
-        <div role="tablist" aria-label="Material type" class="flex border-b border-zinc-200 dark:border-zinc-800">
+      <aside aria-label="Study materials" class="min-w-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+        <div role="tablist" aria-label="Material type" class="flex flex-wrap border-b border-zinc-200 dark:border-zinc-800">
           {tabs.map((tab, index) => <button id={`study-tab-${tab}`} type="button" role="tab" data-study-tab={tab} aria-controls={`study-panel-${tab}`} aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1} class="flex-1 p-3 text-sm aria-selected:text-emerald-600 aria-selected:font-bold">{labels[tab]}</button>)}
         </div>
         {tabs.map((tab, index) => (
@@ -64,7 +65,7 @@ const initialEntry = entries[0];
               const items = entries.filter(entry => entry.materialId === material.id && entry.tab === tab);
               return items.length > 0 && <section class="mb-4 last:mb-0">
                 {items.length > 1 && <h3 class="text-xs font-semibold text-zinc-500 mb-2 px-2">{material.titleEn || material.title}</h3>}
-                <div class="space-y-1">{items.map(entry => <button type="button" data-study-item={entry.key} class="w-full text-left text-sm rounded-lg p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 aria-[current=true]:bg-emerald-50 dark:aria-[current=true]:bg-emerald-950/50 aria-[current=true]:text-emerald-700 dark:aria-[current=true]:text-emerald-400 break-words">{entry.title}</button>)}</div>
+                <div class="grid gap-1" data-study-items>{items.map(entry => <button type="button" data-study-item={entry.key} class="w-full text-left text-sm rounded-lg p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 aria-[current=true]:bg-emerald-50 dark:aria-[current=true]:bg-emerald-950/50 aria-[current=true]:text-emerald-700 dark:aria-[current=true]:text-emerald-400 break-words">{entry.title}</button>)}</div>
               </section>;
             })}
           </div>
@@ -95,6 +96,28 @@ const initialEntry = entries[0];
 </script>
 
 <style>
+  [data-study-viewer][hidden] + aside {
+    grid-column: 1 / -1;
+  }
+
+  [data-study-viewer][hidden] + aside [data-study-panel] {
+    max-height: none;
+    overflow: visible;
+  }
+
+  @media (max-width: 1023px) {
+    [data-defer-media] [data-study-panel] {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  @media (min-width: 640px) {
+    [data-study-viewer][hidden] + aside [data-study-items] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   [data-study-viewport].study-viewport-fullscreen {
     position: fixed !important;
     inset: 0 !important;

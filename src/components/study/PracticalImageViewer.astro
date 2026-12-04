@@ -19,7 +19,7 @@ const current = images[selected];
       <button type="button" data-image-zoom="0.8" aria-label="Zoom out">−</button>
       <button type="button" data-image-reset>Fit</button>
       <button type="button" data-image-fullscreen>Fullscreen</button>
-      <a data-image-download href={getDocumentDownloadUrl(current.url, current.materialId, current.id) || current.url} download>Download</a>
+      <a data-image-download href={getDocumentDownloadUrl(current.url, current.materialId, current.id, current.title) || current.url} download>Download</a>
     </div>
   </div>
   <div data-image-workspace class="grid lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3">

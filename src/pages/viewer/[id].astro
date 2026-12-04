@@ -95,7 +95,7 @@ if (!embedUrl && !isInitialPdf && !isBundle) {
 }
 
 const externalUrl = initialDoc.externalUrl || getDocumentExternalUrl(material.url);
-const initialDownloadUrl = getDocumentDownloadUrl(initialDoc.url, material.id, initialDoc.id);
+const initialDownloadUrl = getDocumentDownloadUrl(initialDoc.url, material.id, initialDoc.id, initialDoc.title);
 const initialDownloadFilename = initialDoc.downloadName;
 const [moduleInfo, relatedMaterials] = await Promise.all([
   material.moduleId ? getModuleById(material.moduleId, version) : Promise.resolve(undefined),
@@ -407,7 +407,7 @@ const documentJsonLd = buildDocumentJsonLd(resolveSiteOrigin(import.meta.env.PUB
               data-is-image={doc.isImage ? 'true' : 'false'}
               data-is-pdf={doc.isPdf ? 'true' : 'false'}
               data-external-url={doc.externalUrl}
-              data-download-url={getDocumentDownloadUrl(doc.url, material.id, doc.id) || ''}
+              data-download-url={getDocumentDownloadUrl(doc.url, material.id, doc.id, doc.title) || ''}
               data-download-name={doc.downloadName}
               title={doc.title}
             >

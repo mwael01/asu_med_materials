@@ -39,8 +39,8 @@ The medical program spans 5 years divided into two primary phases:
   - **Subjects**: Anatomy, Histology, Physiology, Biochemistry, Pathology, Pharmacology, Microbiology, Parasitology.
   - **Curriculum Structure**: 52 lessons across Weeks 5–9 mapped from the faculty timetable, featuring shared multi-department lecture slots (e.g. Nose & Paranasal sinuses in Anatomy and Histology) with isolated subject material assignments.
 - **Cardiovascular System (MED203 — Default Active Module)**: `year2-cvs` (`semester: 1`, `order: 3`, `active: true`, `icon: 'heart'`, `color: 'rose'`)
-  - **Subjects**: Anatomy, Histology, Physiology, Biochemistry, Pathology, Pharmacology, Microbiology, Parasitology, Clinical Lectures.
-  - **Curriculum Structure**: Module provisioned in Firestore in chronological order; lessons and materials are added once the faculty timetable is seeded and Telegram bot materials are reviewed.
+  - **Subjects**: Physiology, Anatomy & Embryology, Histology, Biochemistry, Pharmacology, Pathology, Microbiology, Cardiology.
+  - **Curriculum Structure**: Weeks 10–15, 22 November to 31 December 2026. Firestore records L1–L83, the practical sessions, and assessment dates. The subject directory opens teacher materials and keeps the syllabus available alongside them.
 
 ---
 

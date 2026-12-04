@@ -10,6 +10,7 @@ import { getMaterialsVersionFromFirestore } from '../../firebase/firestore';
 import { getModuleAppearance } from '../../utils/subjectAppearance';
 import { subjectToSlug } from '../../utils/slug';
 import { lessonsForSubject } from '../../utils/lessons';
+import { usesSubjectTeachers } from '../../utils/subjectTeachers';
 import { buildModuleSeo, buildModuleJsonLd, resolveSiteOrigin } from '../../utils/seo';
 
 const version = await getMaterialsVersionFromFirestore();
@@ -60,6 +61,7 @@ const appearance = getModuleAppearance(module);
 const visibleSubjects = activeSubjects.length > 0 ? activeSubjects : module.subjects;
 const seo = buildModuleSeo(module, visibleSubjects);
 const moduleJsonLd = buildModuleJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, visibleSubjects);
+const scheduleDates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 
 <Layout
@@ -84,7 +86,22 @@ const moduleJsonLd = buildModuleJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_
     </div>
   </PageHeading>
 
+  {module.schedule && (
+    <section aria-label="Module schedule" class="mb-6 space-y-1 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <p class="font-semibold">{scheduleDates.formatRange(new Date(module.schedule.startDate), new Date(module.schedule.endDate))}</p>
+      {module.schedule.assessments.map(assessment => (
+        <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-zinc-600 dark:text-zinc-400">
+          <span>{assessment.title}</span>
+          <span>{assessment.endDate
+            ? scheduleDates.formatRange(new Date(assessment.startDate), new Date(assessment.endDate))
+            : scheduleDates.format(new Date(assessment.startDate))}</span>
+        </p>
+      ))}
+    </section>
+  )}
+
   <NavigationCards
+    compactMobile={usesSubjectTeachers(module.id)}
     items={(activeSubjects.length > 0 ? activeSubjects : module.subjects).map(subject => ({
       title: subject,
       href: `/module/${module.id}/${subjectToSlug(subject)}`,

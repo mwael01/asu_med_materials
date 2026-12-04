@@ -18,6 +18,7 @@ const LESSONS_STORAGE_KEY = 'asumed_lessons_snapshot';
 const COLLECTIONS_STORAGE_KEY = 'asumed_collections_snapshot';
 
 const SNAPSHOT_EXPIRY_MS = 1000 * 60 * 30; // 30 minutes
+const snapshotVersions = new WeakMap<object, number>();
 
 interface StoragePayload {
   timestamp: number;
@@ -59,6 +60,12 @@ export function getPageCatalogueVersion(): number | null {
   return Number.isFinite(val) && val > 0 ? val : null;
 }
 
+function needsRefresh(items: object): boolean {
+  const version = snapshotVersions.get(items);
+  const pageVersion = getPageCatalogueVersion();
+  return version !== undefined && pageVersion !== null && version < pageVersion;
+}
+
 /**
  * Loads materials from in-memory cache, local snapshot, or the edge-cached /api/materials endpoint.
  * Guarantees zero Firestore queries from client-side execution.
@@ -67,6 +74,7 @@ export async function getClientMaterials(): Promise<MaterialItem[]> {
   // 1. In-memory check
   if (typeof window !== 'undefined') {
     if (window.__CACHED_MATERIALS && window.__CACHED_MATERIALS.length > 0) {
+      if (needsRefresh(window.__CACHED_MATERIALS)) void revalidateCatalogueInBackground(window.__CACHED_MATERIALS);
       return window.__CACHED_MATERIALS;
     }
     if (window.__ALL_SEARCH_MATERIALS && window.__ALL_SEARCH_MATERIALS.length > 0) {
@@ -84,6 +92,7 @@ export async function getClientMaterials(): Promise<MaterialItem[]> {
         cachedPayload = JSON.parse(raw);
         if (cachedPayload && Array.isArray(cachedPayload.materials) && cachedPayload.materials.length > 0) {
           window.__CACHED_MATERIALS = cachedPayload.materials;
+          snapshotVersions.set(cachedPayload.materials, cachedPayload.version || 0);
 
           const pageVersion = getPageCatalogueVersion();
           // If stored version matches current page version, data is 100% up to date - NO network calls!
@@ -126,13 +135,15 @@ export async function revalidateCatalogueInBackground(fallback?: MaterialItem[])
 
   materialsFetchPromise = (async () => {
     try {
+      const requestedVersion = getPageCatalogueVersion() || 1;
       const res = await fetch('/api/materials');
       if (res.ok) {
         const data: MaterialItem[] = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           if (typeof window !== 'undefined') {
             window.__CACHED_MATERIALS = data;
-            const pageVersion = getPageCatalogueVersion() || 1;
+            const pageVersion = Number(res.headers?.get('x-catalogue-version')) || requestedVersion;
+            snapshotVersions.set(data, pageVersion);
             const payload: StoragePayload = {
               timestamp: Date.now(),
               version: pageVersion,
@@ -262,6 +273,7 @@ export async function getClientModules(): Promise<ModuleInfo[]> {
   // 1. In-memory check
   if (typeof window !== 'undefined') {
     if (window.__CACHED_MODULES && window.__CACHED_MODULES.length > 0) {
+      if (needsRefresh(window.__CACHED_MODULES)) void revalidateModulesInBackground(window.__CACHED_MODULES);
       return window.__CACHED_MODULES;
     }
   }
@@ -275,6 +287,7 @@ export async function getClientModules(): Promise<ModuleInfo[]> {
         cachedPayload = JSON.parse(raw);
         if (cachedPayload && Array.isArray(cachedPayload.modules) && cachedPayload.modules.length > 0) {
           window.__CACHED_MODULES = cachedPayload.modules;
+          snapshotVersions.set(cachedPayload.modules, cachedPayload.version || 0);
 
           const pageVersion = getPageCatalogueVersion();
           if (pageVersion && cachedPayload.version === pageVersion) {
@@ -308,13 +321,15 @@ export async function revalidateModulesInBackground(fallback?: ModuleInfo[]): Pr
 
   modulesFetchPromise = (async () => {
     try {
+      const requestedVersion = getPageCatalogueVersion() || 1;
       const res = await fetch('/api/modules');
       if (res.ok) {
         const data: ModuleInfo[] = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           if (typeof window !== 'undefined') {
             window.__CACHED_MODULES = data;
-            const pageVersion = getPageCatalogueVersion() || 1;
+            const pageVersion = Number(res.headers?.get('x-catalogue-version')) || requestedVersion;
+            snapshotVersions.set(data, pageVersion);
             const payload: ModulesStoragePayload = {
               timestamp: Date.now(),
               version: pageVersion,
@@ -352,6 +367,7 @@ export async function getClientLessons(): Promise<Lesson[]> {
   // 1. In-memory check
   if (typeof window !== 'undefined') {
     if (window.__CACHED_LESSONS && window.__CACHED_LESSONS.length > 0) {
+      if (needsRefresh(window.__CACHED_LESSONS)) void revalidateLessonsInBackground(window.__CACHED_LESSONS);
       return window.__CACHED_LESSONS;
     }
   }
@@ -365,6 +381,7 @@ export async function getClientLessons(): Promise<Lesson[]> {
         cachedPayload = JSON.parse(raw);
         if (cachedPayload && Array.isArray(cachedPayload.lessons) && cachedPayload.lessons.length > 0) {
           window.__CACHED_LESSONS = cachedPayload.lessons;
+          snapshotVersions.set(cachedPayload.lessons, cachedPayload.version || 0);
 
           const pageVersion = getPageCatalogueVersion();
           if (pageVersion && cachedPayload.version === pageVersion) {
@@ -398,13 +415,15 @@ export async function revalidateLessonsInBackground(fallback?: Lesson[]): Promis
 
   lessonsFetchPromise = (async () => {
     try {
+      const requestedVersion = getPageCatalogueVersion() || 1;
       const res = await fetch('/api/lessons');
       if (res.ok) {
         const data: Lesson[] = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           if (typeof window !== 'undefined') {
             window.__CACHED_LESSONS = data;
-            const pageVersion = getPageCatalogueVersion() || 1;
+            const pageVersion = Number(res.headers?.get('x-catalogue-version')) || requestedVersion;
+            snapshotVersions.set(data, pageVersion);
             const payload: LessonsStoragePayload = {
               timestamp: Date.now(),
               version: pageVersion,
@@ -428,8 +447,7 @@ export async function revalidateLessonsInBackground(fallback?: Lesson[]): Promis
 
 /**
  * Eagerly restores all catalogue snapshots from localStorage into in-memory window cache.
- * Guarantees instant 0ms access to materials, modules, and lessons everywhere across the site.
- * Does NOT spam network requests when the stored version matches the current page version.
+ * Network refreshes happen only when a consumer requests that catalogue.
  */
 export function warmupCatalogueCache(): void {
   if (typeof window === 'undefined') return;
@@ -442,6 +460,7 @@ export function warmupCatalogueCache(): void {
         const payload = JSON.parse(raw);
         if (payload && Array.isArray(payload.materials) && payload.materials.length > 0) {
           window.__CACHED_MATERIALS = payload.materials;
+          snapshotVersions.set(payload.materials, payload.version || 0);
         }
       }
     } catch {}
@@ -455,6 +474,7 @@ export function warmupCatalogueCache(): void {
         const payload = JSON.parse(raw);
         if (payload && Array.isArray(payload.modules) && payload.modules.length > 0) {
           window.__CACHED_MODULES = payload.modules;
+          snapshotVersions.set(payload.modules, payload.version || 0);
         }
       }
     } catch {}
@@ -468,6 +488,7 @@ export function warmupCatalogueCache(): void {
         const payload = JSON.parse(raw);
         if (payload && Array.isArray(payload.lessons) && payload.lessons.length > 0) {
           window.__CACHED_LESSONS = payload.lessons;
+          snapshotVersions.set(payload.lessons, payload.version || 0);
         }
       }
     } catch {}
@@ -486,17 +507,4 @@ export function warmupCatalogueCache(): void {
     } catch {}
   }
 
-  // 5. Version-driven revalidation: only refresh in background if page reports a newer version
-  const pageVersion = getPageCatalogueVersion();
-  if (pageVersion) {
-    try {
-      const matRaw = window.localStorage?.getItem(STORAGE_KEY);
-      const matPayload = matRaw ? JSON.parse(matRaw) : null;
-      if (!matPayload || !matPayload.version || matPayload.version < pageVersion) {
-        void revalidateCatalogueInBackground();
-        void revalidateModulesInBackground();
-        void revalidateLessonsInBackground();
-      }
-    } catch {}
-  }
 }

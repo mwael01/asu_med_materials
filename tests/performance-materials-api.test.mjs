@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getStoredBookmarkIds } from '../src/utils/storage.ts';
 import { setMaterialBookmarked } from '../src/utils/bookmarks.ts';
-import { getClientMaterials, getClientMaterialsByIds, getClientMaterialById } from '../src/utils/catalogueClient.ts';
+import { getClientMaterials, getClientMaterialsByIds, getClientMaterialById, warmupCatalogueCache } from '../src/utils/catalogueClient.ts';
 
 test('Bookmark Toggle and Storage Idempotency without Counter Network Overhead', () => {
   const store = new Map();
@@ -144,4 +144,18 @@ test('Client Catalogue triggers background revalidation when page meta version i
   assert.equal(fetchCount, 1, 'Should trigger exactly 1 background fetch when server has newer version');
   assert.ok(savedStorage);
   assert.equal(savedStorage.version, 19);
+});
+
+test('Opening a study page hydrates local state without downloading any catalogue', () => {
+  let fetchCount = 0;
+  globalThis.fetch = async () => { fetchCount++; return { ok: false }; };
+  globalThis.document = { querySelector: () => ({ getAttribute: () => '20' }) };
+  for (const payload of [null, { timestamp: 0, version: 19, materials: [{ id: 'm-stale' }] }]) {
+    globalThis.window = {
+      localStorage: { getItem: key => key === 'asumed_catalogue_snapshot' && payload ? JSON.stringify(payload) : null }
+    };
+    warmupCatalogueCache();
+    assert.equal(window.__CACHED_MATERIALS?.[0]?.id, payload?.materials[0]?.id);
+  }
+  assert.equal(fetchCount, 0);
 });

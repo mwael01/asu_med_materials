@@ -107,11 +107,6 @@ html {
 }
 [hidden] { display: none !important; }
 
-/* Native document navigation keeps the existing page/player lifecycles intact. */
-@view-transition {
-  navigation: auto;
-}
-
 @keyframes page-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -147,7 +142,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   .page-content { animation: none; }
   ::view-transition-old(page-content),
   ::view-transition-new(page-content) { animation: none; }

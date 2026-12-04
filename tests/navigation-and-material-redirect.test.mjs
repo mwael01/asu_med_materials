@@ -5,11 +5,12 @@ import path from 'node:path';
 
 const projectRoot = process.cwd();
 
-test('Service worker v12 enforces relaxed navigation timeout and isolates home redirect', () => {
+test('Service worker uses demand-driven catalogue requests and isolates the home redirect', () => {
   const swContent = fs.readFileSync(path.join(projectRoot, 'public/sw.js'), 'utf-8');
 
-  // Verify cache name bump
-  assert.match(swContent, /CACHE_NAME\s*=\s*'asumed-cache-v12'/, 'Service worker cache should be bumped to v12');
+  const precache = swContent.match(/const PRECACHE_ASSETS = \[([\s\S]*?)\];/)?.[1];
+  assert.ok(precache);
+  assert.doesNotMatch(precache, /\/api\/|\/search|pdf\.worker/);
 
   // Verify timeout is relaxed to 12s
   assert.match(swContent, /fetchWithTimeout\(request,\s*12000\)/, 'Service worker navigation timeout must be at least 12000ms');
@@ -45,4 +46,11 @@ test('Layout.astro includes global navigation loading indicator', () => {
   assert.match(layoutContent, /id="global-nav-progress"/, 'Layout must contain global-nav-progress element');
   assert.match(layoutContent, /astro:before-preparation/, 'Layout must listen to astro:before-preparation');
   assert.match(layoutContent, /astro:page-load/, 'Layout must listen to astro:page-load');
+});
+
+test('Astro client transitions are the only opt-in for navigation animations', () => {
+  const layout = fs.readFileSync(path.join(projectRoot, 'src/layouts/Layout.astro'), 'utf-8');
+  const css = fs.readFileSync(path.join(projectRoot, 'src/styles/global.css'), 'utf-8');
+  assert.match(layout, /<ClientRouter\s*\/>/);
+  assert.doesNotMatch(css, /@view-transition\s*\{[^}]*navigation\s*:\s*auto/);
 });

@@ -16,6 +16,9 @@ export const lessonConverter: FirestoreDataConverter<Lesson> = {
       subject: data.subject || '',
       order: typeof data.order === 'number' ? data.order : 0,
       active: data.active !== false,
+      lectureNumbers: Array.isArray(data.lectureNumbers) ? data.lectureNumbers.filter(Number.isInteger) : undefined,
+      lecturer: typeof data.lecturer === 'string' ? data.lecturer : undefined,
+      sessionWeeks: Array.isArray(data.sessionWeeks) ? data.sessionWeeks.filter(Number.isInteger) : undefined,
       isRevision: Boolean(data.isRevision),
       revisionType: data.revisionType || undefined,
       practicalImageFolders: Array.isArray(data.practicalImageFolders) ? data.practicalImageFolders : undefined

@@ -1,0 +1,48 @@
+---
+import type { Lesson } from '../../types/lessons';
+import { lessonPath } from '../../utils/lessons';
+
+interface Props {
+  lessons: Lesson[];
+  linkedLessonIds: Set<string>;
+  open?: boolean;
+}
+
+const { lessons, linkedLessonIds, open = false } = Astro.props;
+const lectures = lessons.filter(lesson => lesson.lectureNumbers?.length);
+const practicals = lessons.filter(lesson => lesson.sessionWeeks?.length);
+---
+
+{lessons.length > 0 && (
+  <details open={open} class="mt-7 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <summary class="cursor-pointer rounded-xl px-4 py-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-rose-500">Syllabus</summary>
+    <div class="space-y-4 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+      {lectures.length > 0 && (
+        <ol class="divide-y divide-zinc-100 dark:divide-zinc-800">
+          {lectures.map(lesson => (
+            <li class="grid grid-cols-[3.5rem_1fr] items-baseline gap-x-3 py-2.5 text-sm sm:grid-cols-[6rem_1fr]">
+              <span class="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{lesson.lectureNumbers?.map(number => `L${number}`).join(', ')}</span>
+              <span class="min-w-0">
+                {linkedLessonIds.has(lesson.id) ? <a href={lessonPath(lesson)} class="font-medium underline underline-offset-3 hover:text-rose-700 dark:hover:text-rose-300">{lesson.title}</a> : <span class="font-medium">{lesson.title}</span>}
+                {lesson.lecturer && <span class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{lesson.lecturer}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {practicals.length > 0 && (
+        <section>
+          <h2 class="mb-1 text-sm font-semibold">Practical sessions</h2>
+          <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {practicals.map(lesson => (
+              <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
+                {linkedLessonIds.has(lesson.id) ? <a href={lessonPath(lesson)} class="font-medium underline underline-offset-3 hover:text-rose-700 dark:hover:text-rose-300">{lesson.title}</a> : <span>{lesson.title}</span>}
+                <span class="text-xs text-zinc-500 dark:text-zinc-400">{lesson.sessionWeeks?.length === 1 ? 'Week' : 'Weeks'} {lesson.sessionWeeks?.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  </details>
+)}

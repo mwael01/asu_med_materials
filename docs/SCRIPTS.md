@@ -6,6 +6,10 @@ The [source review guide](./MATERIAL_REVIEW.md) covers verified sources, lesson 
 
 This document outlines automated helper scripts designed to assist AI agents and developers in maintaining, synchronizing, and expanding educational materials in the ASU Med Materials platform.
 
+## CVS syllabus and materials
+
+Run `python scripts/publish-cvs-materials.py PATH_TO_REVIEWED_PLAN` with the importer Python environment. Keep the temporary JSON plan outside Git. It contains `lessons` and `materials`, with optional `subjects` and `schedule`. The preview checks the exact destination documents. Add `--apply` to create the reviewed records and update the module in one batch with a single catalogue version increment. Existing matching records are skipped. [CVS plan and verification](CVS_MODULE_PLAN.md)
+
 ## ASU2Learn respiratory sync
 
 Use `pnpm materials:asu2learn login`, `scan`, `status`, then review and `publish --apply`. The [ASU2Learn guide](./ASU2LEARN.md) covers links-only collection, university login, multi-lesson assignments, recording playlists and future rescans. Metadata and review checkpoints live directly in Firestore; no course files or videos are downloaded or uploaded.

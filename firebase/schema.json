@@ -513,6 +513,11 @@
           "required": true,
           "description": "Subjects included in this curriculum module"
         },
+        "schedule": {
+          "type": "map",
+          "required": false,
+          "description": "Module start/end dates and assessment date ranges, stored as ISO calendar dates."
+        },
         "description": {
           "type": "string",
           "required": false
@@ -599,7 +604,7 @@
     "lessons": {
       "collectionName": "lessons",
       "idField": "id",
-      "description": "Ordered subject lessons; assignments use legacy lessonId or independent material_lesson_links.",
+      "description": "Ordered subject lessons and syllabus sessions; assignments use lessonId or material_lesson_links.",
       "fields": {
         "id": {
           "type": "string",
@@ -624,6 +629,21 @@
         "active": {
           "type": "boolean",
           "required": true
+        },
+        "lectureNumbers": {
+          "type": "array",
+          "required": false,
+          "description": "Official lecture numbers covered by the syllabus row."
+        },
+        "lecturer": {
+          "type": "string",
+          "required": false,
+          "description": "Scheduled lecturer for the syllabus. Material ownership is still determined by the source."
+        },
+        "sessionWeeks": {
+          "type": "array",
+          "required": false,
+          "description": "Teaching weeks for a scheduled practical session."
         }
       },
       "totalDocuments": 77

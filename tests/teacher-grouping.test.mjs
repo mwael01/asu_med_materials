@@ -2,6 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupMaterialsByTeacher, isDepartmentMaterial } from '../src/utils/teacherGrouping.ts';
 import { teacherIdentity } from '../src/utils/teacherIdentity.ts';
+import { departmentLessons, subjectTeacherPath, subjectTeachers, usesSubjectTeachers } from '../src/utils/subjectTeachers.ts';
+
+test('CVS subject teachers group individual sources and leave official recordings in their assigned lesson', () => {
+  const moduleId = 'year2-cvs';
+  const subject = 'Cardiology';
+  const lessons = [
+    { id: 'clinical', moduleId, subject, active: true },
+    { id: 'ecg', moduleId, subject, active: true },
+  ];
+  const independent = { id: 'independent', title: 'Revision', type: 'website', author: 'Dr. Example', url: 'https://example.org/revision' };
+  const official = { ...independent, id: 'course-recording', moduleId, subject, lessonId: 'clinical',
+    importSources: ['https://asu2learn.asu.edu.eg/medicine/course/view.php?id=621'] };
+  const teachers = subjectTeachers([independent, official]);
+  assert.ok(usesSubjectTeachers(moduleId));
+  assert.ok(!usesSubjectTeachers('year2-respiratory'));
+  assert.equal(teachers.length, 1);
+  assert.deepEqual(teachers[0].items, [independent]);
+  assert.match(subjectTeacherPath(moduleId, subject, teachers[0].key), /^\/module\/year2-cvs\/cardiology\/teacher\/doctor-/);
+  assert.deepEqual(departmentLessons(lessons, [independent, official]), [lessons[0]]);
+});
 
 test('teacher formatting variants share a deterministic group without duplicating joint credits', () => {
   const materials = [

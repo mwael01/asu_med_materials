@@ -6,6 +6,7 @@ import { syncStudiedToggle } from '../../utils/userSync';
 import { entryProgressStorage, parseProgress } from '../../utils/studyProgress';
 import { getDocumentDownloadUrl, isPdfDocument, isHostedHtmlDocument } from '../../utils/documentViewer';
 import { isMaterialInLocalFolder } from '../../utils/localFolderManager';
+import type { PdfViewerInstance } from './pdfViewerController';
 
 export function initDoctorPlayer(): void {
   const root = document.querySelector<HTMLElement>('[data-doctor-player]');
@@ -15,6 +16,8 @@ export function initDoctorPlayer(): void {
   if (!entries.length) return;
   const get = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const frame = get<HTMLIFrameElement>('[data-study-frame]');
+  const mediaLoading = root.querySelector<HTMLElement>('[data-study-media-loading]');
+  const viewer = root.querySelector<HTMLElement>('[data-study-viewer]');
   const interactive = root.querySelector<HTMLIFrameElement>('[data-interactive-document]');
   const video = get<HTMLVideoElement>('[data-study-video]');
   const audio = root.querySelector<HTMLAudioElement>('[data-study-audio]');
@@ -27,13 +30,11 @@ export function initDoctorPlayer(): void {
   const lifecycle = new AbortController();
   const progress = new Map<string, Record<string, boolean>>();
   let current = entries[0];
-  let pdfViewer: any = null;
-
-  if (pdfRoot && typeof window !== 'undefined' && 'ResizeObserver' in window) {
-    import('./pdfViewerController').then(({ createPdfViewer }) => {
-      pdfViewer = createPdfViewer(pdfRoot);
-    }).catch(() => {});
-  }
+  let hasSelection = false;
+  let pdfViewer: PdfViewerInstance | null = null;
+  frame.addEventListener('load', () => {
+    if (mediaLoading) mediaLoading.hidden = true;
+  }, { signal: lifecycle.signal });
 
   function readProgress(entry: StudyEntry): Record<string, boolean> {
     const { key } = entryProgressStorage(entry);
@@ -55,7 +56,7 @@ export function initDoctorPlayer(): void {
     saved.setAttribute('aria-pressed', String(isSaved));
     for (const button of itemButtons) {
       const entry = entries.find(item => item.key === button.dataset.studyItem)!;
-      button.setAttribute('aria-current', String(entry.key === current.key));
+      button.setAttribute('aria-current', String(hasSelection && entry.key === current.key));
       button.textContent = `${completed(entry) ? '✓ ' : ''}${entry.title}`;
     }
   }
@@ -67,7 +68,26 @@ export function initDoctorPlayer(): void {
     }
     root!.querySelectorAll<HTMLElement>('[data-study-panel]').forEach(panel => { panel.hidden = panel.dataset.studyPanel !== tab; });
   }
+  async function displayPdf(entry: StudyEntry): Promise<void> {
+    if (!pdfRoot) return;
+    try {
+      if (!pdfViewer) {
+        const { createPdfViewer } = await import('./pdfViewerController');
+        if (lifecycle.signal.aborted || current.key !== entry.key) return;
+        pdfViewer ??= createPdfViewer(pdfRoot);
+      }
+      await pdfViewer.load(entry.url, entry.title);
+    } catch {
+      if (lifecycle.signal.aborted || current.key !== entry.key) return;
+      pdfRoot.hidden = true;
+      get('[data-study-external]').hidden = false;
+    }
+  }
+
   function select(entry: StudyEntry, updateUrl = true) {
+    const revealViewer = Boolean(viewer?.hidden);
+    if (viewer) viewer.hidden = false;
+    hasSelection = true;
     current = entry;
     const isPdf = entry.tab === 'pdfs' && isPdfDocument(entry.url);
     const isImage = entry.embedType === 'image';
@@ -89,6 +109,7 @@ export function initDoctorPlayer(): void {
       if (entry.embedType === 'audio' && entry.embedUrl) audio.src = entry.embedUrl;
     }
     frame.hidden = !isIframe;
+    if (mediaLoading) mediaLoading.hidden = !isIframe || !entry.embedUrl;
     video.hidden = !isVideo;
     if (image) {
       image.hidden = !isImage; image.removeAttribute('src');
@@ -100,16 +121,7 @@ export function initDoctorPlayer(): void {
     }
     if (pdfRoot) {
       pdfRoot.hidden = !isPdf;
-      if (isPdf && entry.url) {
-        if (pdfViewer) {
-          pdfViewer.load(entry.url, entry.title);
-        } else if (typeof window !== 'undefined' && 'ResizeObserver' in window) {
-          import('./pdfViewerController').then(({ createPdfViewer }) => {
-            pdfViewer = createPdfViewer(pdfRoot);
-            pdfViewer.load(entry.url, entry.title);
-          }).catch(() => {});
-        }
-      }
+      if (isPdf) void displayPdf(entry);
     }
     get('[data-study-external]').hidden = !isNone;
     if (entry.embedUrl && isIframe) frame.src = entry.embedUrl;
@@ -150,6 +162,9 @@ export function initDoctorPlayer(): void {
       history.replaceState(null, '', url);
     }
     refresh();
+    if (revealViewer && updateUrl && window.matchMedia?.('(max-width: 1023px)').matches) {
+      viewer?.scrollIntoView?.({ block: 'nearest' });
+    }
   }
   for (const button of itemButtons) button.addEventListener('click', () => {
     const entry = entries.find(item => item.key === button.dataset.studyItem);
@@ -158,7 +173,7 @@ export function initDoctorPlayer(): void {
   function activateTab(button: HTMLButtonElement) {
     const tab = button.dataset.studyTab as StudyTab;
     const entry = entries.find(item => item.tab === tab)!;
-    if (current.tab === tab) showTab(tab); else select(entry);
+    if (!hasSelection || current.tab === tab) showTab(tab); else select(entry);
   }
   for (const [index, button] of tabs.entries()) {
     button.addEventListener('click', () => activateTab(button));
@@ -236,5 +251,11 @@ export function initDoctorPlayer(): void {
     pdfViewer?.destroy();
     if (document.body) document.body.style.overflow = '';
   }, { once: true });
-  select(entries.find(entry => entry.key === new URL(location.href).searchParams.get('item')) || entries[0], false);
+  const linkedEntry = entries.find(entry => entry.key === new URL(location.href).searchParams.get('item'));
+  if (linkedEntry || root.dataset.deferMedia === undefined) {
+    select(linkedEntry || entries[0], false);
+  } else {
+    showTab(current.tab);
+    refresh();
+  }
 }

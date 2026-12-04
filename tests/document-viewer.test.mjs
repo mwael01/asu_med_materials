@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import {
   extractDriveDocumentId,
   isEmbeddableDocument,
@@ -140,18 +142,18 @@ test('getDocumentExternalUrl and getDocumentViewerPath format correct destinatio
   assert.equal(getDocumentViewerPath('bld-dr-ahmed-notes'), '/viewer/bld-dr-ahmed-notes');
 });
 
-test('getDocumentDownloadUrl generates direct download links without proxy', () => {
+test('getDocumentDownloadUrl carries the immutable R2 URL and preserves existing downloads', () => {
   // Hosted R2 document with material and document IDs
   const hostedUrl = `https://asumed.eduvour.com/materials/sha256/${'b'.repeat(64)}.pdf`;
   assert.equal(
     getDocumentDownloadUrl(hostedUrl, 'material-123', 'doc-456'),
-    '/api/material-download?material=material-123&document=doc-456'
+    `/api/material-download?material=material-123&source=${encodeURIComponent(hostedUrl)}&document=doc-456`
   );
 
   // Hosted R2 document with material ID only
   assert.equal(
     getDocumentDownloadUrl(hostedUrl, 'material-123'),
-    '/api/material-download?material=material-123'
+    `/api/material-download?material=material-123&source=${encodeURIComponent(hostedUrl)}`
   );
 
   // Hosted R2 document without IDs routes through streaming download rather than exposing raw bucket hash
@@ -181,6 +183,43 @@ test('getDocumentDownloadUrl generates direct download links without proxy', () 
   assert.equal(getDocumentDownloadUrl('https://t.me/asu_channel'), null);
   assert.equal(getDocumentDownloadUrl('https://youtube.com/watch?v=12345678901'), null);
   assert.equal(getDocumentDownloadUrl(undefined), null);
+});
+
+test('service worker streams eligible storage downloads directly and falls back on a CORS failure', async () => {
+  const source = `https://asumed.eduvour.com/materials/sha256/${'b'.repeat(64)}.pdf`;
+  const endpoint = getDocumentDownloadUrl(source, 'material-123', 'doc-456', 'Heart anatomy');
+  const requests = [];
+  let failR2 = false;
+  const handlers = {};
+  const context = vm.createContext({
+    self: { addEventListener: (type, handler) => { handlers[type] = handler; }, location: new URL('https://asu.example') },
+    URL, Response, caches: { open: async () => ({ match: async () => undefined }) },
+    fetch: async (target, options) => {
+      requests.push(target);
+      if (target === source) {
+        assert.deepEqual({ ...options }, { mode: 'cors', credentials: 'omit', redirect: 'error' });
+        if (failR2) throw new TypeError('CORS');
+        return new Response('PDF bytes', { headers: { 'Content-Type': 'application/pdf' } });
+      }
+      return new Response('Fallback attachment');
+    }
+  });
+  vm.runInContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), context);
+  const request = { url: 'https://asu.example' + endpoint, method: 'GET' };
+  function intercept(value) {
+    let response;
+    handlers.fetch({ request: value, respondWith: pending => { response = pending; } });
+    return response;
+  }
+  const direct = await intercept(request);
+  assert.deepEqual(requests, [source]);
+  assert.equal(await direct.text(), 'PDF bytes');
+  assert.match(direct.headers.get('Content-Disposition'), /attachment;.*Heart%20anatomy\.pdf/);
+
+  failR2 = true;
+  assert.equal(await (await intercept(request)).text(), 'Fallback attachment');
+  assert.deepEqual(requests, [source, source, request]);
+  assert.equal(intercept({ ...request, url: 'https://asu.example/api/material-download?source=https://example.com/file.pdf' }), undefined);
 });
 
 test('resolveDocumentItems generates structured fallback IDs and clean document titles', () => {

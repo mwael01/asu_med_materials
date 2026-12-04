@@ -4,6 +4,8 @@
 
 Students choose their academic year once, stored as `asumed_user_year` in localStorage. Home lists that year's active curriculum modules. Each module opens its subject directory; each subject opens an ordered lesson list; each lesson opens doctor cards; each doctor opens a shared video/document/link workspace.
 
+MED203 opens a teacher directory from each subject. Individual teacher workspaces group their resources across that subject. The syllabus remains available beneath the directory with lecture numbers, scheduled lecturers, and practical weeks. Faculty & Department Staff opens a list of lessons that have staff materials, and each lesson opens its existing department workspace. Numbered lectures without resources appear as syllabus text.
+
 Subject cards have taller rows with subject-specific medical icons in soft-colored left panels; lesson cards carry the same subject treatment. Module pages contain only subject navigation. Materials without a matching subject remain available through discovery and search.
 
 The topbar links to Home, Videos, PDFs, and Flashcards, with a Search shortcut. Mobile navigation offers the same destinations. Team and Contribute remain in secondary navigation. Home and profile allow year changes, including for signed-in users. No welcome quote or stored active-module selection interrupts this flow. First-visit selection preserves shared destinations. If storage is unavailable, the year survives in memory for the current page; a fresh page load may prompt again.
@@ -15,6 +17,7 @@ Routes:
 | `/` | Saved year's modules |
 | `/module/[id]` | Subject cards |
 | `/module/[id]/[subject]` | Lessons, unassigned subject resources, and general links |
+| `/module/year2-cvs/[subject]/teacher/[teacherKey]` | CVS teacher workspace, or the staff lesson directory for `department` |
 | `/module/[id]/[subject]/lesson/[lessonId]` | Doctors, flashcards, and resources without a doctor |
 | `/module/[id]/[subject]/lesson/[lessonId]/doctor/[doctorKey]` | Doctor workspace; `?item=` selects an original source item |
 | `/videos`, `/pdfs`, `/flashcards` | Saved-year discovery grouped by module and subject |
@@ -23,7 +26,7 @@ Routes:
 
 Standalone playlist, document viewer, collection, and flashcard URLs remain available. Standalone YouTube videos retain their external links. Resources linked to inactive, missing, or mismatched lessons remain reachable through their legacy destinations and subject resources.
 
-Page content crossfades over 160ms using [native cross-document view transitions](https://developer.mozilla.org/en-US/docs/Web/CSS/@view-transition). The navigation shell stays steady, and document navigation retains existing player/form initialization. Browsers without the view-transition CSS property receive a simple content fade-in; reduced-motion preferences disable both effects. No routing or animation dependency is added.
+Astro’s client router crossfades page content over 160 ms while retaining the navigation shell. Reduced-motion preferences disable the content animation. Direct links and history navigation retain the player and form initialization.
 
 ## Firestore contract
 
@@ -48,6 +51,8 @@ Moving a lesson between subjects or modules requires unassigning its materials f
 ## Player state and caching
 
 Videos, PDFs, and Links tabs appear only when populated. Tab arrows, Home, and End work with keyboard focus. Selecting another type stops the previous video/embed. Mobile places the materials panel below the viewer. Non-embeddable materials offer Open original. Copy link includes the selected item key.
+
+CVS teacher workspaces wait for a resource selection before requesting the video or document. A shared `?item=` URL opens that item directly. The PDF reader code starts loading when a PDF is selected.
 
 Hosted PDFs on `asumed.eduvour.com/materials/sha256/`, direct `.pdf` files, and local Study Folder blobs stream and render inline across desktop and mobile devices via an integrated PDF.js reader (`src/components/study/PdfViewer.astro` and `src/scripts/study/pdfViewerController.ts`). The reader uses local workers (`/vendor/pdfjs/pdf.worker.min.mjs`), cMaps, and standard fonts, with HTTP range-request chunk streaming, High-DPI canvas rendering, touch swipe slide-flipping, page jump, and zoom/fit-width controls. Google Drive files (`drive.google.com/file/d/...`, `docs.google.com/...`) and web views continue to embed cleanly via their native preview iframes. Both the standalone viewer and doctor workspace provide Download for hosted PDFs and images. `/api/material-download` resolves the selected document from the public Firestore catalogue and streams it with an attachment filename; arbitrary URLs and redirects are rejected. Students can also download files into their offline Study Folder (`showDirectoryPicker`) and read local copies with 0 MB quota usage.
 

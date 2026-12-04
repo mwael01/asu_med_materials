@@ -64,6 +64,11 @@ export interface ModuleInfo {
   icon?: string;
   color?: string;
   order?: number;
+  schedule?: {
+    startDate: string;
+    endDate: string;
+    assessments: { title: string; startDate: string; endDate?: string }[];
+  };
 }
 
 export interface MaterialItem {

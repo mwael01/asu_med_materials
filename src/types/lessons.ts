@@ -8,6 +8,9 @@ export interface Lesson {
   subject: string;
   order: number;
   active: boolean;
+  lectureNumbers?: number[];
+  lecturer?: string;
+  sessionWeeks?: number[];
   isRevision?: boolean;
   revisionType?: 'practical' | 'assessment' | 'final';
   practicalImageFolders?: PracticalImageFolder[];

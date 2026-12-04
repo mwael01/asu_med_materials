@@ -1,38 +1,45 @@
 // Service Worker for ASU Med Materials PWA
 // Cache visited pages for offline access without fetching the entire catalogue.
 
-const CACHE_NAME = 'asumed-cache-v12';
+const CACHE_NAME = 'asumed-cache-v13';
 
-// 1. Static brand assets, icons, core navigation routes, and catalogue APIs
+// Keep installation independent of the catalogue and document viewer.
 const PRECACHE_ASSETS = [
-  '/',
-  '/modules',
-  '/search',
-  '/team',
-  '/contributors',
   '/manifest.webmanifest',
   '/favicon.svg',
-  '/favicon.ico',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
-  '/icons/book.svg',
-  '/icons/exam.svg',
-  '/icons/google-drive.svg',
-  '/icons/other.svg',
-  '/icons/summary.svg',
-  '/icons/telegram.svg',
-  '/icons/website.svg',
-  '/icons/whatsapp.svg',
-  '/icons/youtube.svg',
-  '/offline.html',
-  '/api/materials',
-  '/api/modules',
-  '/api/lessons',
-  '/api/collections',
-  '/api/version',
-  '/vendor/pdfjs/pdf.worker.min.mjs'
+  '/offline.html'
 ];
+
+const HOSTED_DOWNLOAD = /^https:\/\/asumed\.eduvour\.com\/materials\/sha256\/[a-f0-9]{64}\.(pdf|jpg|jpeg|png|gif|webp|avif|bmp|mp3|ogg|m4a|wav|flac|mp4|webm)(?:\?v=[a-f0-9]{64})?$/;
+
+async function downloadFromStorage(request, source, title, extension) {
+  try {
+    const cache = await caches.open('asumed-flashcard-media');
+    let response = await cache.match(source);
+    if (!response?.ok || !response.body) {
+      response = await fetch(source, { mode: 'cors', credentials: 'omit', redirect: 'error' });
+    }
+    if (response.ok && response.body) {
+      const clean = Array.from((title || 'Document').replace(/[\x00-\x1f/\\]/g, ' ').trim()).slice(0, 160).join('') || 'Document';
+      const filename = clean.toLowerCase().endsWith(`.${extension}`) ? clean : `${clean}.${extension}`;
+      const encoded = encodeURIComponent(filename).replace(/['()*]/g, value => `%${value.charCodeAt(0).toString(16).toUpperCase()}`);
+      return new Response(response.body, {
+        headers: {
+          'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream',
+          'Content-Disposition': `attachment; filename="document.${extension}"; filename*=UTF-8''${encoded}`,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
+    }
+  } catch {
+    // Fall back to the existing endpoint if the browser cannot access storage directly.
+  }
+  return fetch(request);
+}
 
 // Helper: fetch with network timeout
 function fetchWithTimeout(request, timeoutMs = 2500) {
@@ -56,23 +63,6 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE_NAME);
 
-      // Fetch home once to extract and cache current _astro CSS/JS bundles
-      try {
-        const homeRes = await fetch('/', { cache: 'default' });
-        if (homeRes.ok) {
-          await cache.put('/', homeRes.clone());
-          const html = await homeRes.text();
-          const assetMatches = [...html.matchAll(/(?:href|src)="(\/_astro\/[^"]+)"/g)];
-          const assetUrls = [...new Set(assetMatches.map((m) => m[1]))];
-          await Promise.all(
-            assetUrls.map((url) => cache.add(new Request(url, { cache: 'default' })).catch(() => {}))
-          );
-        }
-      } catch (err) {
-        // Silently skip if offline during install
-      }
-
-      // 2. Precache static assets & icons
       await Promise.all(
         PRECACHE_ASSETS.map((asset) =>
           cache.add(new Request(asset, { cache: 'default' })).catch(() => {})
@@ -154,7 +144,14 @@ self.addEventListener('fetch', (event) => {
   // Ignore other external origins (YouTube iframe embeds, drives, etc.)
   if (url.origin !== self.location.origin) return;
 
-  // Stale-While-Revalidate strategy for catalogue materials, modules, lessons, and collections endpoints
+  if (url.pathname === '/api/material-download') {
+    const source = url.searchParams.get('source') || url.searchParams.get('url');
+    const match = source?.match(HOSTED_DOWNLOAD);
+    if (match) event.respondWith(downloadFromStorage(request, source, url.searchParams.get('filename'), match[1]));
+    return;
+  }
+
+  // Use browser/CDN freshness online and keep requested snapshots for offline use.
   if (
     url.pathname === '/api/materials' ||
     url.pathname === '/api/modules' ||
@@ -165,27 +162,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(request);
-        const fetchPromise = fetch(request).then((networkRes) => {
-          if (networkRes && networkRes.status === 200) {
-            cache.put(request, networkRes.clone());
-          }
-          return networkRes;
-        }).catch(() => null);
-
-        if (cached) {
-          // Serve from cache immediately; update cache in background
-          return cached;
+        const response = await fetch(request).catch(() => null);
+        if (response?.ok) {
+          event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+          return response;
         }
-
-        const networkRes = await fetchPromise;
-        if (networkRes) return networkRes;
-
-        const fallbackBody = url.pathname === '/api/version' ? '{"version":1}' : '[]';
-        return new Response(fallbackBody, {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' }
-        });
+        return (await cache.match(request)) || response || new Response(null, { status: 503 });
       })()
     );
     return;

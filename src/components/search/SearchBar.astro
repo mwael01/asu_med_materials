@@ -94,7 +94,7 @@ const isLarge = size === 'lg';
 </div>
 
 <script>
-  import { prefetchSearchIndex, getSearchSuggestions, type SearchSuggestionItem } from '../../utils/searchSuggestions';
+  import { getSearchSuggestions, type SearchSuggestionItem } from '../../utils/searchSuggestions';
 
   function initSearchBar(): void {
     const wrapper = document.querySelector('.search-bar-wrapper') as HTMLElement | null;
@@ -126,13 +126,6 @@ const isLarge = size === 'lg';
     let navigableElements: HTMLElement[] = [];
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     let latestQuery = '';
-
-    // Warm up search catalogue on hover or focus without blocking
-    const prewarm = () => {
-      prefetchSearchIndex();
-    };
-    input.addEventListener('pointerenter', prewarm, { once: true, signal: abort.signal });
-    input.addEventListener('focus', prewarm, { once: true, signal: abort.signal });
 
     function hideDropdown(): void {
       dropdown?.classList.add('hidden');
