@@ -1,3 +1,4 @@
+import type { QuestionBankRef } from './questions';
 import type { MaterialLessonLink } from './materialLessonLinks';
 
 export type AcademicYear = 1 | 2 | 3 | 4 | 5;
@@ -64,6 +65,7 @@ export interface ModuleInfo {
   icon?: string;
   color?: string;
   order?: number;
+  questionBanks?: QuestionBankRef[];
   assessmentScope?: {
     sourceUrl: string;
     topics: { lessonId: string; scope?: string }[];

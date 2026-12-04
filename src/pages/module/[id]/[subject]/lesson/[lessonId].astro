@@ -97,6 +97,10 @@ const lessonJsonLd = buildLessonJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_
 >
   <PageHeading title={lesson.title} />
 
+  {Boolean(lesson.questionBanks?.length) && (
+    <a class="mb-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-500/60 bg-emerald-50 px-4 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" href={`${lessonPath(lesson)}/questions`}>Practice questions</a>
+  )}
+
   <PracticalImageFolders lesson={lesson} materials={materials} />
 
   <!-- Doctors Section (Sky Blue accent with Doctor Icon) -->

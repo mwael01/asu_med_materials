@@ -1,0 +1,16 @@
+---
+import QuestionBankPage from '../../../../../../components/study/QuestionBankPage.astro';
+import { questionBanks } from '../../../../../../data/questions';
+import { getPublicLessons } from '../../../../../../data/catalogue.server';
+import { getMaterialsVersionFromFirestore } from '../../../../../../firebase/firestore';
+import { lessonPath } from '../../../../../../utils/lessons';
+import { subjectToSlug } from '../../../../../../utils/slug';
+
+const { id, subject, lessonId } = Astro.params;
+const version = await getMaterialsVersionFromFirestore();
+const lesson = (await getPublicLessons(version)).find(item =>
+  item.id === lessonId && item.moduleId === id && subjectToSlug(item.subject) === subject && item.active
+);
+if (!lesson) return Astro.redirect('/404');
+---
+<QuestionBankPage title={lesson.title} banks={questionBanks(lesson.questionBanks)} backHref={lessonPath(lesson)} />

@@ -1,0 +1,49 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeading from '../common/PageHeading.astro';
+import QuestionSolver from './QuestionSolver.astro';
+import type { QuestionBankRef, StudyQuestion } from '../../types/questions';
+import { loadQuestions } from '../../data/questions';
+
+interface Props {
+  title: string;
+  banks: QuestionBankRef[];
+  backHref: string;
+}
+
+const { title, banks, backHref } = Astro.props;
+const selected = Astro.url.searchParams.get('bank');
+const bank = selected ? banks.find(item => item.id === selected) : banks.length === 1 ? banks[0] : undefined;
+let questions: StudyQuestion[] = [];
+let loadFailed = false;
+if (bank) {
+  try {
+    questions = await loadQuestions(bank);
+  } catch {
+    loadFailed = true;
+  }
+}
+---
+<Layout title={`Practice questions | ${title} | ASU Med`} backHref={backHref}>
+  <PageHeading title="Practice questions" />
+  <p class="mb-5 text-sm text-zinc-600 dark:text-zinc-400">{title}</p>
+  {banks.length > 1 && (
+    <form method="get" class="mb-5 flex flex-wrap items-end gap-2">
+      {Astro.url.searchParams.has('kind') && <input type="hidden" name="kind" value={Astro.url.searchParams.get('kind')} />}
+      <label class="grid gap-1 text-sm font-medium">
+        Question bank
+        <select name="bank" class="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900">
+          {banks.map(item => <option value={item.id} selected={bank?.id === item.id}>{item.title}</option>)}
+        </select>
+      </label>
+      <button class="min-h-11 rounded-lg bg-emerald-700 px-4 font-medium text-white">Open bank</button>
+    </form>
+  )}
+  {bank?.source && <p class="mb-3 text-sm text-zinc-600 dark:text-zinc-400">{bank.source}</p>}
+  {questions.length ? <QuestionSolver questions={questions} /> : (
+    <p class="text-sm text-zinc-600 dark:text-zinc-400">
+      {loadFailed ? 'This question bank could not load. Reload the page to try again.'
+        : banks.length ? 'Choose a bank to start practicing.' : 'No question banks are available here yet.'}
+    </p>
+  )}
+</Layout>

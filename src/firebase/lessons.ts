@@ -21,6 +21,7 @@ export const lessonConverter: FirestoreDataConverter<Lesson> = {
       sessionWeeks: Array.isArray(data.sessionWeeks) ? data.sessionWeeks.filter(Number.isInteger) : undefined,
       isRevision: Boolean(data.isRevision),
       revisionType: data.revisionType || undefined,
+      questionBanks: Array.isArray(data.questionBanks) ? data.questionBanks : undefined,
       practicalImageFolders: Array.isArray(data.practicalImageFolders) ? data.practicalImageFolders : undefined
     };
   },
@@ -57,7 +58,11 @@ export async function saveLessonToFirestore(lesson: Lesson): Promise<void> {
       return material && (material.documents?.length ? material.documents.some(document => removedIds.has(document.practicalImageFolderId || material.practicalImageFolderId)) : removedIds.has(material.practicalImageFolderId));
     })) throw new Error('Move the images before removing their folder.');
   }
-  await setDoc(doc(db, 'lessons', lesson.id).withConverter(lessonConverter), { ...lesson, title: lesson.title.trim() });
+  await setDoc(doc(db, 'lessons', lesson.id).withConverter(lessonConverter), {
+    ...lesson,
+    title: lesson.title.trim(),
+    questionBanks: existing.data()?.questionBanks
+  });
   await incrementMaterialsVersionInFirestore();
 }
 

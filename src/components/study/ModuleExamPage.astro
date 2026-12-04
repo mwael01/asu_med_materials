@@ -40,6 +40,8 @@ const groups = module.subjects.map(subject => {
     .filter(withResources).map(lesson => ({ lesson }));
   return { subject, studyTopics, practiceQuestions };
 });
+const bankKind = practical ? 'practical' : 'assessment';
+const hasBank = module.questionBanks?.some(bank => bank.id.startsWith(`${bankKind}-`));
 const dates = module.schedule?.assessments.filter(item =>
   practical ? /practical/i.test(item.title) : /assessment/i.test(item.title)
 ) ?? [];
@@ -51,6 +53,9 @@ const questionGroups = groups.filter(group => group.practiceQuestions.length);
   { title: module.title, href: moduleHref, isModule: true, year: module.year }, { title }
 ]}>
   <PageHeading title={title} />
+  {hasBank && (
+    <a class="mb-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-500/60 bg-emerald-50 px-4 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" href={`${moduleHref}/questions?kind=${bankKind}`}>Practice questions</a>
+  )}
   {dates.map(item => (
     <p class="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
       {item.title} · {item.endDate

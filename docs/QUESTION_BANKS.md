@@ -1,0 +1,30 @@
+# Question banks
+
+Lesson questions open from the lesson page. Module banks with IDs beginning with `assessment-` or `practical-` appear on the corresponding module study page. Each solver loads one bank. Question content and images are immutable R2 objects. The existing versioned Firestore catalogue carries only bank references.
+
+## Import
+
+Prepare an export for content you can publish. Use the existing ASU Med lesson IDs and include the source credit. To import a previous paper, keep its questions together as a module bank. Use this JSON structure:
+
+```json
+{
+  "banks": [{
+    "moduleId": "year2-cvs",
+    "lessonId": "year2-cvs-phys-l-overview",
+    "id": "practice",
+    "title": "Overview practice",
+    "source": "Source attribution",
+    "questions": [{
+      "text": "Question stem",
+      "image": "images/figure.png",
+      "choices": [{"text": "Choice A"}, {"text": "Choice B"}],
+      "answer": 0,
+      "explanation": "Reason for the answer"
+    }]
+  }]
+}
+```
+
+Omit `lessonId` for a module bank. The answer index starts at zero. Prompts and options can use text, a local JPEG, PNG, or WebP, or both. Paths are relative to the export directory.
+
+Use the existing Telegram materials Python environment and Wrangler upload configuration. Preview with `python scripts/publish-question-banks.py EXPORT.json`, then use `--apply` to publish. The preview validates the input, deduplicates equivalent questions within each destination even when answer choices change order, and flags conflicting answer keys. Publication checks existing banks at the destination, stores images by file checksum, and updates catalogue references in one guarded batch. Keep exports, images and credentials outside Git.

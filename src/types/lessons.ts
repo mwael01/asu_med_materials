@@ -1,3 +1,4 @@
+import type { QuestionBankRef } from './questions';
 import type { PracticalImageFolder } from './practicalImages';
 import type { MaterialItem } from './materials';
 
@@ -13,6 +14,7 @@ export interface Lesson {
   sessionWeeks?: number[];
   isRevision?: boolean;
   revisionType?: 'practical' | 'assessment' | 'final';
+  questionBanks?: QuestionBankRef[];
   practicalImageFolders?: PracticalImageFolder[];
 }
 

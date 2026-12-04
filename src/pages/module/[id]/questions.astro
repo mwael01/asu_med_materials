@@ -1,0 +1,12 @@
+---
+import QuestionBankPage from '../../../components/study/QuestionBankPage.astro';
+import { questionBanks } from '../../../data/questions';
+import { getModuleById } from '../../../data/modules';
+
+const module = await getModuleById(Astro.params.id || '');
+if (!module) return Astro.redirect('/404');
+const kind = Astro.url.searchParams.get('kind');
+const mode = kind === 'assessment' || kind === 'practical' ? kind : null;
+const banks = questionBanks(module.questionBanks).filter(bank => !mode || bank.id.startsWith(`${mode}-`));
+---
+<QuestionBankPage title={module.title} banks={banks} backHref={`/module/${module.id}${mode ? `/${mode}` : ''}`} />
