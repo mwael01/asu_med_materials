@@ -1,5 +1,6 @@
 """Prepare and publish reviewed question banks and local images to ASU Med."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import re
@@ -87,7 +88,7 @@ def prepare(source, directory):
     return banks, assets
 
 
-def publish(banks, assets):
+def publish(banks, assets, new_lessons):
     from firebase_admin import firestore
     sys.path.insert(0, str(Path(__file__).parent / 'telegram-materials'))
     from telegram_materials.store import get_db, put_r2
@@ -96,13 +97,24 @@ def publish(banks, assets):
     refs = {target: db.collection(target[0]).document(target[1]) for target, _, _ in banks}
     snapshots = {snapshot.reference: snapshot for snapshot in db.get_all(refs.values(), timeout=25)}
     existing = {}
+    required_modules = {row['moduleId'] for row in new_lessons.values()}
+    module_refs = [db.collection('modules').document(module) for module in required_modules]
+    public_modules = {snap.id: snap.to_dict() for snap in db.get_all(module_refs)} if module_refs else {}
     for target, ref in refs.items():
         snap = snapshots[ref]
-        if not snap.exists or snap.to_dict().get('active') is False:
-            raise ValueError(f'Unknown or inactive destination: {ref.path}')
-        existing[target] = {ref['id']: ref for ref in snap.to_dict().get('questionBanks', [])}
+        if not snap.exists:
+            lesson = new_lessons.get(target[1]) if target[0] == 'lessons' else None
+            if not lesson or lesson['subject'] not in (public_modules.get(lesson['moduleId']) or {}).get('subjects', []):
+                raise ValueError(f'Unknown destination: {ref.path}')
+            existing[target] = {}
+            continue
+        if target[0] == 'lessons' and snap.to_dict().get('active') is False:
+            raise ValueError(f'Inactive destination: {ref.path}')
+        existing[target] = {bank['id']: bank for bank in snap.to_dict().get('questionBanks', [])}
     for target, source, _ in banks:
-        if target[0] == 'lessons' and snapshots[refs[target]].get('moduleId') != source['moduleId']:
+
+        snapshot = snapshots[refs[target]]
+        if target[0] == 'lessons' and (snapshot.to_dict() or new_lessons[target[1]])['moduleId'] != source['moduleId']:
             raise ValueError(f'Lesson does not belong to {source["moduleId"]}: {target[1]}')
     incoming = {(target, entry['id']) for target, entry, _ in banks}
     used = {}
@@ -132,6 +144,7 @@ def publish(banks, assets):
                 image_urls[key] = upload(*assets[key])
             item['image'] = image_urls[key]
 
+        jobs = []
         for target, entry, questions in banks:
             questions = [q for q in questions if q['id'] not in used[target]]
             if not questions:
@@ -141,10 +154,13 @@ def publish(banks, assets):
                 for option in question['choices']:
                     attach_image(option)
             content = json.dumps(questions, ensure_ascii=False, separators=(',', ':'), sort_keys=True).encode()
-            metadata = {
-                'id': entry['id'], 'title': entry['title'], 'count': len(questions),
-                'url': upload(content, '.json', 'application/json'),
-            }
+            jobs.append((target, entry, len(questions), content))
+
+        unique = {digest(content): content for _, _, _, content in jobs}
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            urls = dict(zip(unique, pool.map(lambda data: upload(data, '.json', 'application/json'), unique.values()), strict=True))
+        for target, entry, count, content in jobs:
+            metadata = {'id': entry['id'], 'title': entry['title'], 'count': count, 'url': urls[digest(content)]}
             if entry.get('source'):
                 metadata['source'] = entry['source']
             if existing[target].get(entry['id']) != metadata:
@@ -155,7 +171,11 @@ def publish(banks, assets):
         batch = db.batch()
         for target, metadata in changed.items():
             ref = refs[target]
-            batch.update(ref, {'questionBanks': list(metadata.values())}, db.write_option(last_update_time=snapshots[ref].update_time))
+            fields = {'questionBanks': list(metadata.values())}
+            if snapshots[ref].exists:
+                batch.update(ref, fields, db.write_option(last_update_time=snapshots[ref].update_time))
+            else:
+                batch.create(ref, {**new_lessons[target[1]], **fields})
         batch.set(db.collection('materials_version').document('current'), {
             'version': firestore.Increment(1), 'updatedAt': firestore.SERVER_TIMESTAMP,
         }, merge=True)
@@ -174,7 +194,7 @@ def main():
         raise ValueError('Split the import into batches with at most 450 destinations')
     print(f'{len(banks)} banks, {sum(len(questions) for _, _, questions in banks)} question placements, {len(assets)} distinct images.')
     if args.apply and banks:
-        publish(banks, assets)
+        publish(banks, assets, {row["id"]: row for row in source.get("newLessons", [])})
 
 
 if __name__ == '__main__':

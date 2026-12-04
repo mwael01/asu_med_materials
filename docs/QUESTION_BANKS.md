@@ -28,3 +28,7 @@ Prepare an export for content you can publish. Use the existing ASU Med lesson I
 Omit `lessonId` for a module bank. The answer index starts at zero. Prompts and options can use text, a local JPEG, PNG, or WebP, or both. Paths are relative to the export directory.
 
 Use the existing Telegram materials Python environment and Wrangler upload configuration. Preview with `python scripts/publish-question-banks.py EXPORT.json`, then use `--apply` to publish. The preview validates the input, deduplicates equivalent questions within each destination even when answer choices change order, and flags conflicting answer keys. Publication checks existing banks at the destination, stores images by file checksum, and updates catalogue references in one guarded batch. Keep exports, images and credentials outside Git.
+
+An optional `newLessons` list can define missing destinations using `id`, `moduleId`, `subject`, `title`, `order`, and `active`. The importer checks that each subject exists on its module and creates the lesson and its question reference atomically. Use a complete bank export when replacing an existing bank ID. A bank that spans several existing ASU Med lesson parts can use the same immutable R2 object from each lesson.
+
+MedLuxury lesson exports map to the Blood & Lymphatic, Respiratory, and CVS curriculum. Past papers retain their source names and group at module level. CVS Focus questions merge into their original lecture bank. Generic banks carry MedLuxury as the source credit, with no individual teacher assignment.

@@ -58,7 +58,12 @@ const crumbs: NavCrumb[] = [
 ];
 
 const appearance = getModuleAppearance(module);
-const visibleSubjects = activeSubjects.length > 0 ? activeSubjects : module.subjects;
+const visibleSubjects = activeSubjects.length > 0 && module.id !== 'year2-blood' ? activeSubjects : module.subjects;
+const examLinks = usesSubjectTeachers(module.id)
+  ? [{ path: 'assessment', title: 'Assessment' }, { path: 'practical', title: 'Practical' }]
+  : module.questionBanks?.some(bank => bank.id.startsWith('assessment-'))
+    ? [{ path: 'questions?kind=assessment', title: 'Past papers' }]
+    : [];
 const seo = buildModuleSeo(module, visibleSubjects);
 const moduleJsonLd = buildModuleJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, visibleSubjects);
 const scheduleDates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -100,9 +105,9 @@ const scheduleDates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 
     </section>
   )}
 
-  {usesSubjectTeachers(module.id) && (
+  {examLinks.length > 0 && (
     <nav aria-label="Exam preparation" class="mb-6 grid grid-cols-2 gap-3">
-      {([{ path: 'assessment', title: 'Assessment' }, { path: 'practical', title: 'Practical' }]).map(({ path, title }) => (
+      {examLinks.map(({ path, title }) => (
         <a
           href={`/module/${module.id}/${path}`}
           class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold hover:border-rose-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-rose-500"
@@ -115,7 +120,7 @@ const scheduleDates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 
 
   <NavigationCards
     compactMobile={usesSubjectTeachers(module.id)}
-    items={(activeSubjects.length > 0 ? activeSubjects : module.subjects).map(subject => ({
+    items={visibleSubjects.map(subject => ({
       title: subject,
       href: `/module/${module.id}/${subjectToSlug(subject)}`,
       subject
