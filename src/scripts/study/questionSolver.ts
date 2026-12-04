@@ -57,6 +57,7 @@ export async function initQuestionSolver() {
   const prompt = get('prompt');
   const image = get<HTMLImageElement>('prompt-image');
   const choices = get('choices');
+  const answerTemplate = get<HTMLTemplateElement>('answer-template');
   const feedback = get('feedback');
   const check = get<HTMLButtonElement>('check');
   const next = get<HTMLButtonElement>('next');
@@ -120,13 +121,9 @@ export async function initQuestionSolver() {
       answerOrders.set(question.id, indexes);
     }
     inputs = indexes.map((i, order) => {
-      const row = document.createElement('label');
-      row.className = 'flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 p-3 whitespace-pre-wrap transition-colors hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500 has-checked:border-emerald-500 has-checked:bg-emerald-50 dark:border-zinc-700 dark:has-checked:bg-emerald-950/40';
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'question-answer';
+      const row = answerTemplate.content.firstElementChild!.cloneNode(true) as HTMLLabelElement;
+      const input = row.querySelector<HTMLInputElement>('input')!;
       input.value = String(i);
-      input.className = 'mt-1 accent-emerald-600';
       input.checked = (existing?.selected ?? selections.get(question.id)) === i;
       input.disabled = Boolean(existing);
       input.addEventListener('change', () => {
@@ -137,13 +134,8 @@ export async function initQuestionSolver() {
       input.addEventListener('click', () => {
         if (mode.value === 'automatic' && input.checked) grade(i);
       });
-      const shortcut = document.createElement('span');
-      shortcut.className = 'hidden shrink-0 rounded border border-zinc-300 px-1.5 text-xs leading-5 text-zinc-600 sm:inline-block dark:border-zinc-700 dark:text-zinc-400';
-      shortcut.setAttribute('aria-hidden', 'true');
-      shortcut.textContent = String(order + 1);
-      const content = choiceContent(question.choices[i], 'Answer option figure');
-      content.dir = 'auto';
-      row.append(input, shortcut, content);
+      row.querySelector('[data-answer-number]')!.textContent = String(order + 1);
+      row.querySelector('[data-answer-content]')!.append(choiceContent(question.choices[i], 'Answer option figure'));
       choices.append(row);
       return input;
     });
@@ -233,8 +225,9 @@ export async function initQuestionSolver() {
     if (mode.value === 'end') return;
     const correct = selected === question.answer;
     const correctInput = inputs.find(option => Number(option.value) === question.answer);
-    correctInput?.parentElement?.classList.add('ring-2', 'ring-emerald-500');
-    if (!correct) inputs.find(option => Number(option.value) === selected)?.parentElement?.classList.add('ring-2', 'ring-rose-500');
+    if (correctInput?.parentElement) correctInput.parentElement.dataset.answerState = 'correct';
+    const selectedCard = inputs.find(option => Number(option.value) === selected)?.parentElement;
+    if (!correct && selectedCard) selectedCard.dataset.answerState = 'incorrect';
     feedback.dataset.outcome = correct ? 'correct' : 'incorrect';
     feedback.textContent = [
       correct ? 'Correct.' : `Correct answer: ${question.choices[question.answer].text || 'the highlighted option'}`,
@@ -254,7 +247,7 @@ export async function initQuestionSolver() {
     }
     revealAnswer(response);
     animate(feedback);
-    next.focus();
+    next.focus({ preventScroll: true });
   }
 
   check.addEventListener('click', () => {
@@ -303,7 +296,7 @@ export async function initQuestionSolver() {
       if (!input || input.disabled) return;
       event.preventDefault();
       input.click();
-      if (!input.disabled) input.focus();
+      if (!input.disabled) input.focus({ preventScroll: true });
     } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
       const action = next.hidden ? check : next;
       if (action.disabled || action.hidden) return;

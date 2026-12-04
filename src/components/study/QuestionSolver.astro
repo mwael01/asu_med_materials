@@ -1,4 +1,5 @@
 ---
+import QuestionAnswerTemplate from './QuestionAnswerTemplate.astro';
 import type { QuestionBankRef } from '../../types/questions';
 
 interface Props {
@@ -10,6 +11,7 @@ const settings = { url: bank.url, count: bank.count };
 ---
 <section class="mx-auto w-full max-w-3xl" data-question-solver>
   <script type="application/json" data-question-bank set:html={JSON.stringify(settings).replace(/</g, '\\u003c')} />
+  <QuestionAnswerTemplate />
   <p data-load-status role="status" class="mb-3 text-sm text-zinc-600 dark:text-zinc-400">Loading questions…</p>
   <div data-question-body hidden class="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
     <div class="mb-3 flex items-center justify-between gap-2 text-sm">
@@ -46,8 +48,7 @@ const settings = { url: bank.url, count: bank.count };
         <div data-choices class="grid gap-2"></div>
       </fieldset>
     </div>
-    <p data-feedback role="status" class="answer-feedback whitespace-pre-wrap text-sm leading-relaxed"></p>
-    <div class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+    <div class="question-actions mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
       <button type="button" data-previous disabled class="min-h-11 rounded-lg border border-zinc-300 px-3 font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-500 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800">Previous</button>
       <div class="min-w-0">
         <button type="button" data-check disabled class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800 disabled:opacity-50">Check answer</button>
@@ -55,6 +56,7 @@ const settings = { url: bank.url, count: bank.count };
         <p data-auto-hint hidden class="text-sm text-zinc-600 dark:text-zinc-400">Choose an answer to grade it.</p>
       </div>
     </div>
+    <p data-feedback role="status" class="answer-feedback whitespace-pre-wrap text-sm leading-relaxed"></p>
   </div>
 
   <section data-results hidden class="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
@@ -90,6 +92,11 @@ const settings = { url: bank.url, count: bank.count };
   .quiz-action:focus-visible {
     outline: 2px solid var(--color-emerald-600);
     outline-offset: 3px;
+  }
+
+  .answer-feedback,
+  .question-actions {
+    overflow-anchor: none;
   }
 
   .answer-feedback:empty {
