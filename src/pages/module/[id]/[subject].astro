@@ -126,7 +126,11 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
   crumbs={crumbs}
   backHref={`/module/${module.id}`}
 >
-  <PageHeading title={subject} />
+  <PageHeading title={subject}>
+    {subjectLessons.some(lesson => lesson.questionBanks?.length) && (
+      <a href={`/module/${module.id}/questions?kind=chapters&subject=${subjectSlug}`} class="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-emerald-500/60 px-3 text-sm font-medium hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-emerald-950/40">Chapter questions</a>
+    )}
+  </PageHeading>
 
   {teacherFlow && browseOptions.length > 1 && (
     <nav aria-label="Browse subject materials" class="mb-5 flex flex-wrap gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">

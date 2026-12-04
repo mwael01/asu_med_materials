@@ -14,6 +14,12 @@ function shuffled<T>(items: T[]): T[] {
   return values;
 }
 
+function hasOrderDependentChoice(question: StudyQuestion): boolean {
+  return question.choices.some(({ text }) =>
+    /\b(?:above|below|preceding|following choices)\b|\b[a-f]\s*(?:and|or|\+|&)\s*[a-f]\b/i.test(text || '')
+  );
+}
+
 function choiceContent(choice: QuestionChoice, alt: string): HTMLSpanElement {
   const content = document.createElement('span');
   content.textContent = choice.text || '';
@@ -117,7 +123,7 @@ export async function initQuestionSolver() {
     let indexes = answerOrders.get(question.id);
     if (!indexes) {
       indexes = question.choices.map((_, i) => i);
-      if (shuffleAnswers.checked) indexes = shuffled(indexes);
+      if (shuffleAnswers.checked && !hasOrderDependentChoice(question)) indexes = shuffled(indexes);
       answerOrders.set(question.id, indexes);
     }
     inputs = indexes.map((i, order) => {

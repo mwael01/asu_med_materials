@@ -1,0 +1,41 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeading from '../common/PageHeading.astro';
+import StudyTopicList from './StudyTopicList.astro';
+import type { Lesson } from '../../types/lessons';
+import type { ModuleInfo } from '../../types/materials';
+import { lessonsForSubject, lessonPath } from '../../utils/lessons';
+import { subjectToSlug } from '../../utils/slug';
+
+interface Props {
+  module: ModuleInfo;
+  lessons: Lesson[];
+  subject?: string;
+}
+const { module, lessons, subject } = Astro.props;
+const moduleHref = `/module/${module.id}`;
+const backHref = subject ? `${moduleHref}/${subjectToSlug(subject)}` : moduleHref;
+const groups = (subject ? [subject] : module.subjects).map(name => ({
+  subject: name,
+  topics: lessonsForSubject(lessons, module.id, name)
+    .filter(lesson => lesson.questionBanks?.length)
+    .map(lesson => ({ lesson, href: `${lessonPath(lesson)}/questions` }))
+})).filter(group => group.topics.length);
+const hasTeacherBanks = module.questionBanks?.some(bank => bank.teacher && (!subject || bank.subject === subject));
+const teacherHref = `${moduleHref}/questions?${new URLSearchParams({
+  kind: 'teacher', ...(subject ? { subject: subjectToSlug(subject) } : {})
+})}`;
+---
+<Layout title={`Chapter questions | ${subject ?? module.title} | ASU Med`} backHref={backHref}>
+  <PageHeading title="Chapter questions">
+    {hasTeacherBanks && <a href={teacherHref} class="min-h-11 inline-flex items-center rounded-lg border border-zinc-300 px-3 text-sm font-medium dark:border-zinc-700">Teacher questions</a>}
+  </PageHeading>
+  <p class="mb-5 text-sm text-zinc-600 dark:text-zinc-400">{subject ?? module.title}</p>
+  {groups.length ? (
+    <div class="grid items-start gap-4 md:grid-cols-2">
+      {groups.map(group => <StudyTopicList subject={group.subject} topics={group.topics} />)}
+    </div>
+  ) : (
+    <p class="text-sm text-zinc-600 dark:text-zinc-400">No chapter questions are available here yet.</p>
+  )}
+</Layout>

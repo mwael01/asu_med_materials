@@ -11,6 +11,8 @@ const { title, banks, kind } = Astro.props;
 const bankHref = (id: string) => {
   const params = new URLSearchParams({ bank: id });
   if (kind) params.set('kind', kind);
+  const subject = Astro.url.searchParams.get('subject');
+  if (subject) params.set('subject', subject);
   return `?${params}`;
 };
 ---

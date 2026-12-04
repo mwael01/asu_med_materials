@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unicodedata
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 def normalized(text):
@@ -118,12 +118,17 @@ def publish(banks, assets, new_lessons):
             raise ValueError(f'Lesson does not belong to {source["moduleId"]}: {target[1]}')
     incoming = {(target, entry['id']) for target, entry, _ in banks}
     used = {}
+    existing_asset_ids = {}
     for target, by_id in existing.items():
         ids = used.setdefault(target, set())
         for bank_id, ref in by_id.items():
             if (target, bank_id) not in incoming:
-                with urlopen(ref['url'], timeout=15) as response:
-                    ids.update(q['id'] for q in json.load(response))
+                url = ref['url']
+                if url not in existing_asset_ids:
+                    request = Request(url, headers={'User-Agent': 'ASUMedMaterials-Importer/1.0'})
+                    with urlopen(request, timeout=15) as response:
+                        existing_asset_ids[url] = {q['id'] for q in json.load(response)}
+                ids.update(existing_asset_ids[url])
 
     image_urls = {}
     changed = {}
@@ -163,8 +168,9 @@ def publish(banks, assets, new_lessons):
             metadata = {'id': entry['id'], 'title': entry['title'], 'count': count, 'url': urls[digest(content)]}
             if entry.get('source'):
                 metadata['source'] = entry['source']
-            if entry.get('teacher'):
-                metadata['teacher'] = entry['teacher']
+            for field in ('teacher', 'subject'):
+                if entry.get(field):
+                    metadata[field] = entry[field]
             if existing[target].get(entry['id']) != metadata:
                 existing[target][entry['id']] = metadata
                 changed[target] = existing[target]

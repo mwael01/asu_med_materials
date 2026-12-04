@@ -59,11 +59,16 @@ const crumbs: NavCrumb[] = [
 
 const appearance = getModuleAppearance(module);
 const visibleSubjects = activeSubjects.length > 0 && module.id !== 'year2-blood' ? activeSubjects : module.subjects;
-const examLinks = usesSubjectTeachers(module.id)
-  ? [{ path: 'assessment', title: 'Assessment' }, { path: 'practical', title: 'Practical' }]
-  : module.questionBanks?.some(bank => bank.id.startsWith('assessment-'))
-    ? [{ path: 'questions?kind=assessment', title: 'Past papers' }]
-    : [];
+const examLinks = [
+  ...(allLessons.some(lesson => lesson.moduleId === module.id && lesson.active && lesson.questionBanks?.length)
+    ? [{ path: 'questions?kind=chapters', title: 'Chapter questions' }] : []),
+  ...(usesSubjectTeachers(module.id)
+    ? [{ path: 'assessment', title: 'Assessment' }, { path: 'practical', title: 'Practical' }]
+    : module.questionBanks?.some(bank => bank.id.startsWith('assessment-'))
+      ? [{ path: 'questions?kind=assessment', title: 'Past papers' }] : []),
+  ...(module.questionBanks?.some(bank => bank.teacher)
+    ? [{ path: 'questions?kind=teacher', title: 'Teacher questions' }] : [])
+];
 const seo = buildModuleSeo(module, visibleSubjects);
 const moduleJsonLd = buildModuleJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, visibleSubjects);
 const scheduleDates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

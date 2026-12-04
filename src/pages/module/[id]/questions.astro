@@ -1,12 +1,30 @@
 ---
+import ChapterQuestions from '../../../components/study/ChapterQuestions.astro';
 import QuestionBankPage from '../../../components/study/QuestionBankPage.astro';
 import { questionBanks } from '../../../data/questions';
 import { getModuleById } from '../../../data/modules';
+import { getPublicLessons } from '../../../data/catalogue.server';
+import { getMaterialsVersionFromFirestore } from '../../../firebase/firestore';
+import { subjectToSlug } from '../../../utils/slug';
 
-const module = await getModuleById(Astro.params.id || '');
+const version = await getMaterialsVersionFromFirestore();
+const module = await getModuleById(Astro.params.id || '', version);
 if (!module) return Astro.redirect('/404');
 const kind = Astro.url.searchParams.get('kind');
+const chapterIndex = kind === 'chapters';
 const mode = kind === 'assessment' || kind === 'practical' ? kind : null;
-const banks = questionBanks(module.questionBanks).filter(bank => !mode || bank.id.startsWith(`${mode}-`) || (mode === 'assessment' && bank.teacher));
+const subjectSlug = Astro.url.searchParams.get('subject');
+const subject = module.subjects.find(name => subjectToSlug(name) === subjectSlug);
+if (subjectSlug && !subject) return Astro.redirect('/404');
+const lessons = chapterIndex ? await getPublicLessons(version) : [];
+const banks = questionBanks(module.questionBanks).filter(bank =>
+  (!subject || bank.subject === subject) &&
+  (kind === 'teacher' ? Boolean(bank.teacher) : !mode || bank.id.startsWith(`${mode}-`) || (mode === 'assessment' && bank.teacher))
+);
+const moduleHref = `/module/${module.id}`;
+const backHref = kind === 'teacher' ? `${moduleHref}/questions?kind=chapters${subjectSlug ? `&subject=${subjectSlug}` : ''}`
+  : `${moduleHref}${mode && module.id !== 'year2-blood' ? `/${mode}` : ''}`;
 ---
-<QuestionBankPage title={module.title} banks={banks} backHref={`/module/${module.id}${mode ? `/${mode}` : ''}`} />
+{chapterIndex
+  ? <ChapterQuestions module={module} lessons={lessons} subject={subject} />
+  : <QuestionBankPage title={subject ?? module.title} banks={banks} backHref={backHref} />}

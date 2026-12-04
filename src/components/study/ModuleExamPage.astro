@@ -50,6 +50,7 @@ const dates = module.schedule?.assessments.filter(item =>
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const topicGroups = groups.filter(group => group.studyTopics.length);
 const questionGroups = groups.filter(group => group.practiceQuestions.length);
+const practicalQuizzes = practical ? materials.filter(material => material.id.startsWith('practical-quiz-')) : [];
 const teacherExams = practical ? [] : materials.filter(material =>
   material.category === 'exams' && Boolean(material.author?.length) && !isDepartmentMaterial(material)
 );
@@ -88,6 +89,12 @@ const teacherExams = practical ? [] : materials.filter(material =>
       <div class="grid items-start gap-4 md:grid-cols-2">
         {questionGroups.map(group => <StudyTopicList subject={group.subject} topics={group.practiceQuestions} />)}
       </div>
+    </section>
+  )}
+  {practicalQuizzes.length > 0 && (
+    <section class="mt-8">
+      <h2 class="mb-3 text-lg font-semibold">Practical quizzes</h2>
+      <ResourceGrid materials={practicalQuizzes} />
     </section>
   )}
   {teacherExams.length > 0 && (

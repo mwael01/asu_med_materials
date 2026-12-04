@@ -16,16 +16,24 @@ const kind = Astro.url.searchParams.get('kind');
 const selected = Astro.url.searchParams.get('bank');
 const bank = selected ? banks.find(item => item.id === selected)
   : banks.length === 1 && !kind && !banks[0].teacher && !banks[0].id.startsWith('assessment-') ? banks[0] : undefined;
+const teacherBanks = banks.filter(item => item.teacher);
+const teacherSections = kind === 'teacher' && !Astro.url.searchParams.has('subject')
+  ? [...new Set(teacherBanks.map(item => item.subject || 'Other subjects'))].sort()
+    .map(subject => ({ title: subject, banks: teacherBanks.filter(item => (item.subject || 'Other subjects') === subject) }))
+  : [{ title: 'Teacher exams', banks: teacherBanks }];
 const groups = [
   { title: 'Previous exams', banks: banks.filter(item => !item.teacher && item.id.startsWith('assessment-')) },
-  { title: 'Teacher exams', banks: banks.filter(item => item.teacher) },
+  ...teacherSections,
   { title: 'Practice banks', banks: banks.filter(item => !item.teacher && !item.id.startsWith('assessment-')) }
 ].filter(group => group.banks.length);
-const listHref = kind ? `?kind=${encodeURIComponent(kind)}` : Astro.url.pathname;
+const pageTitle = kind === 'teacher' ? 'Teacher questions' : 'Practice questions';
+const listParams = new URLSearchParams(Astro.url.search);
+listParams.delete('bank');
+const listHref = listParams.size ? `?${listParams}` : Astro.url.pathname;
 ---
 <Layout title={`Practice questions | ${title} | ASU Med`} backHref={backHref}>
   <div class:list={{ 'mx-auto w-full max-w-3xl': Boolean(bank) }}>
-    <PageHeading title={bank?.title || 'Practice questions'} />
+    <PageHeading title={bank?.title || pageTitle} />
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-zinc-600 dark:text-zinc-400">{title}{bank?.teacher ? ` · ${bank.teacher}` : ''}</p>
       {selected && <a class="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4" href={listHref}>All question banks</a>}
