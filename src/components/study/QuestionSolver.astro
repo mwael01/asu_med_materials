@@ -8,33 +8,34 @@ interface Props {
 const { bank } = Astro.props;
 const settings = { url: bank.url, count: bank.count };
 ---
-<section class="max-w-3xl" data-question-solver>
+<section class="mx-auto w-full max-w-3xl" data-question-solver>
   <script type="application/json" data-question-bank set:html={JSON.stringify(settings).replace(/</g, '\\u003c')} />
   <p data-load-status role="status" class="mb-3 text-sm text-zinc-600 dark:text-zinc-400">Loading questions…</p>
-  <form data-setup hidden class="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
-    <h2 tabindex="-1" data-setup-heading class="mb-4 text-lg font-semibold">Set up practice</h2>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div class="grid gap-1 text-sm font-medium">
-        <label for="practice-amount">Questions per attempt</label>
-        <select id="practice-amount" data-amount class="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900"></select>
-      </div>
-      <div class="grid gap-1 text-sm font-medium">
-        <label for="practice-feedback">Feedback</label>
-        <select id="practice-feedback" data-feedback-mode class="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900">
-          <option value="immediate">After each question</option>
-          <option value="end">At the end</option>
-        </select>
-      </div>
-      <label class="flex min-h-11 items-center gap-2 text-sm"><input data-shuffle-questions type="checkbox" class="accent-emerald-600" /> Shuffle questions</label>
-      <label class="flex min-h-11 items-center gap-2 text-sm"><input data-shuffle-answers type="checkbox" class="accent-emerald-600" /> Shuffle answer options</label>
-    </div>
-    <button class="mt-4 min-h-11 rounded-lg bg-emerald-700 px-4 font-medium text-white hover:bg-emerald-800">Start practice</button>
-  </form>
-
   <div data-question-body hidden class="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-      <p data-position class="font-medium text-zinc-600 dark:text-zinc-400"></p>
-      <button data-change-settings type="button" class="min-h-10 rounded-lg px-2 underline underline-offset-4">End practice</button>
+    <div class="mb-3 flex items-center justify-between gap-2 text-sm">
+      <p data-position class="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300"></p>
+      <div class="flex shrink-0 items-center gap-1">
+        <button data-end-practice type="button" class="min-h-11 rounded-lg px-2 font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-500 dark:text-zinc-300 dark:hover:bg-zinc-800">End practice</button>
+        <details data-settings class="relative">
+          <summary aria-label="Practice settings" title="Practice settings" class="grid size-11 cursor-pointer list-none place-items-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-500 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden">
+            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 3h4l.6 2.4 2 .9 2.2-1.1 2.8 2.8-1.1 2.2.9 2 2.4.6v4l-2.4.6-.9 2 1.1 2.2-2.8 2.8-2.2-1.1-2 .9-.6 2.4h-4L9.4 23l-2-.9-2.2 1.1-2.8-2.8 1.1-2.2-.9-2L.2 15.6v-4l2.4-.6.9-2-1.1-2.2 2.8-2.8 2.2 1.1 2-.9L10 3z" transform="translate(2 0) scale(.83)" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </summary>
+          <div class="absolute end-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-4rem)] rounded-xl border border-zinc-200 bg-white p-4 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+            <p class="mb-3 font-semibold">Practice settings</p>
+            <label for="practice-feedback" class="mb-1 block font-medium">Grading</label>
+            <select id="practice-feedback" data-feedback-mode class="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-2 dark:border-zinc-700 dark:bg-zinc-900">
+              <option value="manual">Check answer button</option>
+              <option value="automatic">Grade on selection</option>
+              <option value="end">Show results at the end</option>
+            </select>
+            <label class="mt-2 flex min-h-11 cursor-pointer items-center gap-2"><input data-shuffle-questions type="checkbox" class="accent-emerald-600" /> Shuffle upcoming questions</label>
+            <label class="flex min-h-11 cursor-pointer items-center gap-2"><input data-shuffle-answers type="checkbox" class="accent-emerald-600" /> Shuffle answer options</label>
+          </div>
+        </details>
+      </div>
     </div>
     <progress data-progress aria-label="Questions answered" class="mb-4 block h-2 w-full accent-emerald-600"></progress>
     <div data-question-frame>
@@ -46,10 +47,13 @@ const settings = { url: bank.url, count: bank.count };
       </fieldset>
     </div>
     <p data-feedback role="status" class="answer-feedback whitespace-pre-wrap text-sm leading-relaxed"></p>
-    <div class="mt-5 flex flex-wrap items-center gap-3">
-      <button type="button" data-check disabled class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800 disabled:opacity-50">Check answer</button>
-      <button type="button" data-next hidden class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800">Next question</button>
-      <p data-shortcuts class="hidden text-xs text-zinc-600 sm:block dark:text-zinc-400">Use number keys to choose · Enter to continue</p>
+    <div class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+      <button type="button" data-previous disabled class="min-h-11 rounded-lg border border-zinc-300 px-3 font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-500 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800">Previous</button>
+      <div class="min-w-0">
+        <button type="button" data-check disabled class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800 disabled:opacity-50">Check answer</button>
+        <button type="button" data-next hidden class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800">Next question</button>
+        <p data-auto-hint hidden class="text-sm text-zinc-600 dark:text-zinc-400">Choose an answer to grade it.</p>
+      </div>
     </div>
   </div>
 
@@ -111,12 +115,27 @@ const settings = { url: bank.url, count: bank.count };
     border-color: light-dark(var(--color-rose-200), var(--color-rose-800));
   }
 
+  progress {
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 9999px;
+    background: light-dark(var(--color-zinc-200), var(--color-zinc-800));
+  }
+
+  progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
   progress::-webkit-progress-value {
+    border-radius: inherit;
+    background: light-dark(var(--color-emerald-600), var(--color-emerald-400));
     transition: width 180ms ease-out;
   }
 
-  @media (min-width: 640px) {
-    .quiz-action { width: auto; }
+  progress::-moz-progress-bar {
+    border-radius: inherit;
+    background: light-dark(var(--color-emerald-600), var(--color-emerald-400));
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@ import { loadQuestions } from '../../data/questions';
 
 type Answered = { question: StudyQuestion; selected: number };
 const motion = '(prefers-reduced-motion: reduce)';
+const settingsKey = 'asumed_question_settings';
 
 function shuffled<T>(items: T[]): T[] {
   const values = [...items];
@@ -44,10 +45,9 @@ export async function initQuestionSolver() {
   }
   if (!root.isConnected) return;
 
-  const setup = get<HTMLFormElement>('setup');
+  const settings = get<HTMLDetailsElement>('settings');
   const body = get('question-body');
   const results = get('results');
-  const amount = get<HTMLSelectElement>('amount');
   const mode = get<HTMLSelectElement>('feedback-mode');
   const shuffleQuestions = get<HTMLInputElement>('shuffle-questions');
   const shuffleAnswers = get<HTMLInputElement>('shuffle-answers');
@@ -61,8 +61,14 @@ export async function initQuestionSolver() {
   const check = get<HTMLButtonElement>('check');
   const next = get<HTMLButtonElement>('next');
   const retry = get<HTMLButtonElement>('retry');
+  const previous = get<HTMLButtonElement>('previous');
+  const autoHint = get('auto-hint');
+  const questionOrder = new Map(questions.map((question, index) => [question.id, index]));
+  const answerOrders = new Map<string, number[]>();
+  const selections = new Map<string, number>();
+  let index = 0;
   let session: StudyQuestion[] = [];
-  let answered: Answered[] = [];
+  const answered = new Map<string, Answered>();
   let inputs: HTMLInputElement[] = [];
 
   const animate = (element: HTMLElement) => {
@@ -73,39 +79,47 @@ export async function initQuestionSolver() {
     }
   };
 
-  [10, 20, 40].filter(size => size < questions.length).forEach(size => {
-    amount.add(new Option(String(size), String(size)));
-  });
-  amount.add(new Option(`All ${questions.length}`, String(questions.length)));
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+    if (['manual', 'automatic', 'end'].includes(saved.mode)) mode.value = saved.mode;
+    shuffleQuestions.checked = saved.shuffleQuestions === true;
+    shuffleAnswers.checked = saved.shuffleAnswers === true;
+  } catch {
+    // Practice remains available when this browser blocks storage.
+  }
   status.hidden = true;
-  setup.hidden = false;
 
-  function showSetup() {
-    body.hidden = true;
-    results.hidden = true;
-    setup.hidden = false;
-    get('setup-heading').focus();
+  function gradingControls() {
+    const automatic = mode.value === 'automatic';
+    check.hidden = automatic;
+    check.disabled = !inputs.some(input => input.checked);
+    check.textContent = mode.value === 'end' ? 'Submit answer' : 'Check answer';
+    autoHint.hidden = !automatic;
   }
 
-  function renderQuestion() {
-    const question = session[answered.length];
+  function renderQuestion(focus = true) {
+    const question = session[index];
+    const existing = answered.get(question.id);
     feedback.textContent = '';
     delete feedback.dataset.outcome;
-    check.disabled = true;
-    check.hidden = false;
-    check.textContent = mode.value === 'end' ? 'Submit answer' : 'Check answer';
     next.hidden = true;
+    previous.disabled = index === 0;
     progress.max = session.length;
-    progress.value = answered.length;
+    progress.value = answered.size;
     choices.replaceChildren();
     image.hidden = !question.image;
     if (question.image) image.src = question.image;
     else image.removeAttribute('src');
 
-    position.textContent = `Question ${answered.length + 1} of ${session.length}`;
+    position.textContent = `Question ${index + 1} of ${session.length}`;
     prompt.textContent = question.text || 'Choose the answer that matches the figure.';
-    const indexes = question.choices.map((_, i) => i);
-    inputs = (shuffleAnswers.checked ? shuffled(indexes) : indexes).map((i, order) => {
+    let indexes = answerOrders.get(question.id);
+    if (!indexes) {
+      indexes = question.choices.map((_, i) => i);
+      if (shuffleAnswers.checked) indexes = shuffled(indexes);
+      answerOrders.set(question.id, indexes);
+    }
+    inputs = indexes.map((i, order) => {
       const row = document.createElement('label');
       row.className = 'flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 p-3 whitespace-pre-wrap transition-colors hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500 has-checked:border-emerald-500 has-checked:bg-emerald-50 dark:border-zinc-700 dark:has-checked:bg-emerald-950/40';
       const input = document.createElement('input');
@@ -113,7 +127,16 @@ export async function initQuestionSolver() {
       input.name = 'question-answer';
       input.value = String(i);
       input.className = 'mt-1 accent-emerald-600';
-      input.addEventListener('change', () => { check.disabled = false; });
+      input.checked = (existing?.selected ?? selections.get(question.id)) === i;
+      input.disabled = Boolean(existing);
+      input.addEventListener('change', () => {
+        selections.set(question.id, i);
+        check.disabled = false;
+        if (mode.value === 'automatic') grade(i);
+      });
+      input.addEventListener('click', () => {
+        if (mode.value === 'automatic' && input.checked) grade(i);
+      });
       const shortcut = document.createElement('span');
       shortcut.className = 'hidden shrink-0 rounded border border-zinc-300 px-1.5 text-xs leading-5 text-zinc-600 sm:inline-block dark:border-zinc-700 dark:text-zinc-400';
       shortcut.setAttribute('aria-hidden', 'true');
@@ -124,28 +147,44 @@ export async function initQuestionSolver() {
       choices.append(row);
       return input;
     });
-    animate(frame);
-    prompt.focus();
+    if (existing) revealAnswer(existing);
+    else gradingControls();
+    if (focus) {
+      animate(frame);
+      prompt.focus();
+    }
   }
 
-  function start(nextQuestions: StudyQuestion[]) {
-    session = nextQuestions;
-    answered = [];
-    setup.hidden = true;
+  function start(nextQuestions: StudyQuestion[], focus = true) {
+    session = shuffleQuestions.checked ? shuffled(nextQuestions) : [...nextQuestions];
+    answered.clear();
+    answerOrders.clear();
+    selections.clear();
+    index = 0;
+    settings.open = false;
     results.hidden = true;
     body.hidden = false;
-    renderQuestion();
+    renderQuestion(focus);
   }
 
   function showResults() {
     body.hidden = true;
     results.hidden = false;
-    const points = answered.filter(({ question, selected }) => question.answer === selected).length;
-    get('score').textContent = `You answered ${points} of ${answered.length} correctly.`;
-    retry.hidden = points === answered.length;
+    settings.open = false;
+    const responses = session.flatMap(question => answered.get(question.id) ?? []);
+    const points = responses.filter(({ question, selected }) => question.answer === selected).length;
+    get('score').textContent = responses.length
+      ? `You answered ${points} of ${responses.length} correctly.`
+      : 'No questions answered.';
+    retry.hidden = points === responses.length;
     const review = get('review');
     review.replaceChildren();
-    for (const { question, selected } of answered) {
+    const reviewPanel = review.closest('details');
+    if (reviewPanel) {
+      reviewPanel.hidden = !responses.length;
+      reviewPanel.open = false;
+    }
+    for (const { question, selected } of responses) {
       const row = document.createElement('li');
       row.className = 'space-y-2 py-3 text-sm';
       const heading = document.createElement('p');
@@ -178,50 +217,93 @@ export async function initQuestionSolver() {
   }
 
   function advance() {
-    if (answered.length >= session.length) showResults();
-    else renderQuestion();
+    if (index >= session.length - 1) showResults();
+    else {
+      index++;
+      renderQuestion();
+    }
   }
 
-  setup.addEventListener('submit', event => {
-    event.preventDefault();
-    const pool = shuffleQuestions.checked ? shuffled(questions) : questions;
-    start(pool.slice(0, Number(amount.value)));
-  });
-  check.addEventListener('click', () => {
-    const question = session[answered.length];
-    const input = inputs.find(option => option.checked);
-    if (!question || !input || check.disabled) return;
-    const selected = Number(input.value);
-    answered.push({ question, selected });
-    progress.value = answered.length;
-    if (mode.value === 'end') {
-      advance();
-      return;
-    }
+  function revealAnswer({ question, selected }: Answered) {
     check.hidden = true;
+    autoHint.hidden = true;
     inputs.forEach(option => { option.disabled = true; });
+    next.textContent = index + 1 < session.length ? 'Next question' : 'See results';
+    next.hidden = false;
+    if (mode.value === 'end') return;
     const correct = selected === question.answer;
     const correctInput = inputs.find(option => Number(option.value) === question.answer);
     correctInput?.parentElement?.classList.add('ring-2', 'ring-emerald-500');
-    if (!correct) input.parentElement?.classList.add('ring-2', 'ring-rose-500');
+    if (!correct) inputs.find(option => Number(option.value) === selected)?.parentElement?.classList.add('ring-2', 'ring-rose-500');
     feedback.dataset.outcome = correct ? 'correct' : 'incorrect';
     feedback.textContent = [
       correct ? 'Correct.' : `Correct answer: ${question.choices[question.answer].text || 'the highlighted option'}`,
       question.explanation,
     ].filter(Boolean).join('\n\n');
-    next.textContent = answered.length < session.length ? 'Next question' : 'See results';
-    next.hidden = false;
+  }
+
+  function grade(selected: number) {
+    const question = session[index];
+    if (answered.has(question.id)) return;
+    const response = { question, selected };
+    answered.set(question.id, response);
+    progress.value = answered.size;
+    if (mode.value === 'end') {
+      advance();
+      return;
+    }
+    revealAnswer(response);
     animate(feedback);
     next.focus();
+  }
+
+  check.addEventListener('click', () => {
+    const selected = inputs.find(option => option.checked);
+    if (selected) grade(Number(selected.value));
+  });
+
+  settings.addEventListener('change', event => {
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify({
+        mode: mode.value, shuffleQuestions: shuffleQuestions.checked, shuffleAnswers: shuffleAnswers.checked,
+      }));
+    } catch { /* Settings still apply to this attempt. */ }
+    if (event.target === shuffleQuestions) {
+      const current = session[index];
+      const visited = session.filter((item, i) => i <= index || answered.has(item.id));
+      const upcoming = session.filter(item => !visited.includes(item));
+      session = [...visited, ...(shuffleQuestions.checked ? shuffled(upcoming) :
+        upcoming.sort((a, b) => questionOrder.get(a.id)! - questionOrder.get(b.id)!))];
+      index = session.indexOf(current);
+    }
+    if (event.target === shuffleAnswers) {
+      for (const question of session) {
+        if (!answered.has(question.id)) answerOrders.delete(question.id);
+      }
+    }
+    // Changing the settings never grades or discards an answer.
+    renderQuestion(false);
+  });
+
+  const settingsListeners = new AbortController();
+  document.addEventListener('astro:before-swap', () => settingsListeners.abort(), { once: true });
+  document.addEventListener('pointerdown', event => {
+    if (settings.open && event.target instanceof Node && !settings.contains(event.target)) settings.open = false;
+  }, { signal: settingsListeners.signal });
+  settings.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    settings.open = false;
+    settings.querySelector('summary')?.focus();
   });
   body.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
-    if (/^[1-9]$/.test(event.key) && !check.hidden) {
+    if (settings.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+    if (/^[1-9]$/.test(event.key)) {
       const input = inputs[Number(event.key) - 1];
       if (!input || input.disabled) return;
       event.preventDefault();
       input.click();
-      input.focus();
+      if (!input.disabled) input.focus();
     } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
       const action = next.hidden ? check : next;
       if (action.disabled || action.hidden) return;
@@ -229,11 +311,15 @@ export async function initQuestionSolver() {
       action.click();
     }
   });
-  next.addEventListener('click', advance);
-  retry.addEventListener('click', () => start(answered.filter(item => item.question.answer !== item.selected).map(item => item.question)));
-  get('change-settings').addEventListener('click', () => {
-    if (answered.length) showResults();
-    else showSetup();
+  previous.addEventListener('click', () => {
+    if (index === 0) return;
+    index--;
+    renderQuestion();
   });
-  get('new-attempt').addEventListener('click', showSetup);
+  next.addEventListener('click', advance);
+  retry.addEventListener('click', () => start([...answered.values()]
+    .filter(item => item.question.answer !== item.selected).map(item => item.question)));
+  get('end-practice').addEventListener('click', showResults);
+  get('new-attempt').addEventListener('click', () => start(questions));
+  start(questions, false);
 }
