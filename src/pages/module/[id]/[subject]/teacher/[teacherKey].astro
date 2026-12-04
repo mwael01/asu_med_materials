@@ -9,6 +9,7 @@ import { getPublicLessons } from '../../../../../data/catalogue.server';
 import { getMaterialsVersionFromFirestore } from '../../../../../firebase/firestore';
 import { findLessonDoctor, lessonPath, lessonsForSubject } from '../../../../../utils/lessons';
 import { subjectToSlug } from '../../../../../utils/slug';
+import { isMaterialAssignedToLesson } from '../../../../../utils/materialLessonLinks';
 import { studyEntries } from '../../../../../utils/studyContent';
 import { departmentLessons, subjectTeacherPath, subjectTeachers, usesSubjectTeachers } from '../../../../../utils/subjectTeachers';
 
@@ -24,13 +25,22 @@ const materials = await getMaterialsByModuleAndSubject(id, subject, version);
 const department = teacherKey === 'department';
 const teachers = subjectTeachers(materials);
 const teacher = department ? undefined : findLessonDoctor(teachers, teacherKey);
+const lessons = lessonsForSubject(await getPublicLessons(version), id, subject);
 const staffLessons = department
-  ? departmentLessons(lessonsForSubject(await getPublicLessons(version), id, subject), materials)
+  ? departmentLessons(lessons, materials)
   : [];
 if ((!department && !teacher) || (department && !staffLessons.length)) return Astro.redirect('/404');
 if (teacher && teacher.key !== teacherKey) {
   return Astro.redirect(subjectTeacherPath(id, subject, teacher.key) + Astro.url.search, 302);
 }
+
+const remaining = new Set(teacher?.items);
+const lessonGroups = lessons.map(lesson => {
+  const items = [...remaining].filter(item => isMaterialAssignedToLesson(item, lesson));
+  items.forEach(item => remaining.delete(item));
+  return { title: lesson.title, materials: items };
+}).filter(group => group.materials.length);
+if (remaining.size) lessonGroups.push({ title: 'Other materials', materials: [...remaining] });
 
 const title = teacher?.name || 'Faculty & Department Staff';
 const backHref = `/module/${id}/${subjectToSlug(subject)}`;
@@ -44,7 +54,7 @@ const crumbs = [
 <Layout title={`${title} | ${subject} | ASU Med`} crumbs={crumbs} backHref={backHref}>
   <PageHeading title={title} />
   {teacher ? (
-    <DoctorPlayer entries={studyEntries(teacher.items)} materials={teacher.items} deferMedia />
+    <DoctorPlayer entries={studyEntries(teacher.items)} materials={teacher.items} groups={lessonGroups} deferMedia />
   ) : (
     <NavigationCards items={staffLessons.map(lesson => ({
       title: lesson.title,

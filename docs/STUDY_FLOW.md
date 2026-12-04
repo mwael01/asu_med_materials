@@ -4,7 +4,7 @@
 
 Students choose their academic year once, stored as `asumed_user_year` in localStorage. Home lists that year's active curriculum modules. Each module opens its subject directory; each subject opens an ordered lesson list; each lesson opens doctor cards; each doctor opens a shared video/document/link workspace.
 
-MED203 opens a teacher directory from each subject. Individual teacher workspaces group their resources across that subject. The syllabus remains available beneath the directory with lecture numbers, scheduled lecturers, and practical weeks. Faculty & Department Staff opens a list of lessons that have staff materials, and each lesson opens its existing department workspace. Numbered lectures without resources appear as syllabus text.
+MED203 opens a teacher directory from each subject. Individual teacher workspaces group their resources across that subject. Teacher workspaces organize resources by their assigned lessons. Resources without a lesson appear under Other materials. Faculty & Department Staff opens a list of lessons that have staff materials, and each lesson opens its existing department workspace. Numbered lectures without resources appear as syllabus text.
 
 Subject cards have taller rows with subject-specific medical icons in soft-colored left panels; lesson cards carry the same subject treatment. Module pages contain only subject navigation. Materials without a matching subject remain available through discovery and search.
 

@@ -4,7 +4,6 @@ import PageHeading from '../../../components/common/PageHeading.astro';
 import NavigationCards from '../../../components/common/NavigationCards.astro';
 import ResourceGrid from '../../../components/materials/ResourceGrid.astro';
 import SubjectTeacherDirectory from '../../../components/study/SubjectTeacherDirectory.astro';
-import SubjectSyllabus from '../../../components/study/SubjectSyllabus.astro';
 import type { NavCrumb } from '../../../types/navigation';
 import { getModuleById, getAllModules } from '../../../data/modules';
 import { getMaterialsByModuleAndSubject } from '../../../data/materials';
@@ -86,9 +85,6 @@ const hasDepartment = staffLessonIds.size > 0;
 const teacherMaterialIds = new Set(teachers.flatMap(teacher => teacher.items.map(item => item.id)));
 const syllabus = teacherFlow ? subjectLessons.filter(lesson => lesson.lectureNumbers?.length || lesson.sessionWeeks?.length) : [];
 const syllabusIds = new Set(syllabus.map(lesson => lesson.id));
-const linkedSyllabusIds = new Set(syllabus.filter(lesson =>
-  materials.some(item => isMaterialAssignedToLesson(item, lesson))
-).map(lesson => lesson.id));
 
 // Regular syllabus lessons are always visible to preserve complete curriculum structure
 const regularLessons = subjectLessons.filter(l => !syllabusIds.has(l.id) && !isRevisionLesson(l));
@@ -122,8 +118,6 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
   <PageHeading title={subject} />
 
   {teacherFlow && <SubjectTeacherDirectory moduleId={module.id} subject={subject} teachers={teachers} hasDepartment={hasDepartment} />}
-
-  <SubjectSyllabus lessons={syllabus} linkedLessonIds={linkedSyllabusIds} open={!teachers.length && !hasDepartment} />
 
   {(!teacherFlow || regularLessons.length > 0) && <section class:list={{ 'mt-8': teachers.length > 0 || hasDepartment }}>
     <h2 class="text-base font-semibold mb-4">Lessons</h2>
