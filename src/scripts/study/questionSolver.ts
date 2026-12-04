@@ -1,12 +1,24 @@
-import type { StudyQuestion } from '../../types/questions';
+import type { QuestionBankRef, StudyQuestion } from '../../types/questions';
+import { loadQuestions } from '../../data/questions';
 
-export function initQuestionSolver() {
+export async function initQuestionSolver() {
   const root = document.querySelector<HTMLElement>('[data-question-solver]');
   if (!root || root.dataset.ready) return;
   root.dataset.ready = 'true';
 
   const get = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
-  const questions: StudyQuestion[] = JSON.parse(get('questions').textContent || '[]');
+  const status = get('load-status');
+  let questions: StudyQuestion[];
+  try {
+    const bank: QuestionBankRef = JSON.parse(get('question-bank').textContent || '{}');
+    questions = await loadQuestions(bank);
+  } catch {
+    status.textContent = 'This question bank could not load. Reload the page to try again.';
+    return;
+  }
+  if (!root.isConnected) return;
+  status.hidden = true;
+  get('question-body').hidden = false;
   const position = get('position');
   const prompt = get('prompt');
   const image = get<HTMLImageElement>('prompt-image');
