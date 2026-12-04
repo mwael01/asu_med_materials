@@ -1,0 +1,83 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeading from '../common/PageHeading.astro';
+import StudyTopicList from './StudyTopicList.astro';
+import { getPublicLessons } from '../../data/catalogue.server';
+import { getMaterialsByModule } from '../../data/materials';
+import { getMaterialsVersionFromFirestore } from '../../firebase/firestore';
+import type { Lesson } from '../../types/lessons';
+import type { ModuleInfo } from '../../types/materials';
+import { isPracticalLesson, lessonsForSubject } from '../../utils/lessons';
+import { isMaterialAssignedToLesson } from '../../utils/materialLessonLinks';
+
+interface Props {
+  module: ModuleInfo;
+  mode: 'assessment' | 'practical';
+  version: Awaited<ReturnType<typeof getMaterialsVersionFromFirestore>>;
+}
+
+const { module, mode, version } = Astro.props;
+const practical = mode === 'practical';
+const title = practical ? 'Practical' : 'Assessment content';
+const moduleHref = `/module/${module.id}`;
+const [lessons, materials] = await Promise.all([
+  getPublicLessons(version),
+  getMaterialsByModule(module.id, version)
+]);
+const scope = new Map(module.assessmentScope?.topics.map(topic => [topic.lessonId, topic.scope]));
+const withResources = (lesson: Lesson) => materials.some(material => isMaterialAssignedToLesson(material, lesson));
+const groups = module.subjects.map(subject => {
+  const subjectLessons = lessonsForSubject(lessons, module.id, subject);
+  const studyTopics = subjectLessons.filter(lesson => practical
+    ? isPracticalLesson(lesson) && (lesson.sessionWeeks?.length || withResources(lesson))
+    : scope.has(lesson.id)
+  ).map(lesson => ({
+    lesson,
+    scope: practical ? lesson.sessionWeeks?.map(week => `Week ${week}`).join(', ') : scope.get(lesson.id)
+  }));
+  const practiceQuestions = practical ? [] : subjectLessons
+    .filter(lesson => lesson.revisionType === 'assessment' || lesson.id.endsWith('-assessments'))
+    .filter(withResources).map(lesson => ({ lesson }));
+  return { subject, studyTopics, practiceQuestions };
+});
+const dates = module.schedule?.assessments.filter(item =>
+  practical ? /practical/i.test(item.title) : /assessment/i.test(item.title)
+) ?? [];
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const topicGroups = groups.filter(group => group.studyTopics.length);
+const questionGroups = groups.filter(group => group.practiceQuestions.length);
+---
+<Layout title={`${title} | ${module.title} | ASU Med`} backHref={moduleHref} crumbs={[
+  { title: module.title, href: moduleHref, isModule: true, year: module.year }, { title }
+]}>
+  <PageHeading title={title} />
+  {dates.map(item => (
+    <p class="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
+      {item.title} · {item.endDate
+        ? dateFormat.formatRange(new Date(item.startDate), new Date(item.endDate))
+        : dateFormat.format(new Date(item.startDate))}
+    </p>
+  ))}
+  {!practical && module.assessmentScope && (
+    <p class="mb-5 text-sm text-zinc-600 dark:text-zinc-400">
+      Study scope from <a class="underline underline-offset-2 hover:text-rose-600" href={module.assessmentScope.sourceUrl} target="_blank" rel="noopener noreferrer">MedLuxury</a>. Confirm the current scope with the faculty announcement.
+    </p>
+  )}
+  {topicGroups.length ? (
+    <div class="grid items-start gap-4 md:grid-cols-2">
+      {topicGroups.map(group => <StudyTopicList subject={group.subject} topics={group.studyTopics} />)}
+    </div>
+  ) : (
+    <p class="text-sm text-zinc-600 dark:text-zinc-400">
+      {practical ? 'Practical sessions are not available yet.' : 'Assessment topics are not available yet.'}
+    </p>
+  )}
+  {questionGroups.length > 0 && (
+    <section class="mt-8">
+      <h2 class="mb-3 text-lg font-semibold">Practice assessments</h2>
+      <div class="grid items-start gap-4 md:grid-cols-2">
+        {questionGroups.map(group => <StudyTopicList subject={group.subject} topics={group.practiceQuestions} />)}
+      </div>
+    </section>
+  )}
+</Layout>

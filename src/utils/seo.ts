@@ -693,7 +693,7 @@ export function isMaterialViewerPage(material: MaterialItem, lessons: Lesson[]):
 
 /**
  * Generates deduplicated SitemapEntry records for all public static and dynamic pages:
- * - Static routes (/, /modules, /search, /team, /contribute, /feedback)
+ * - Static routes (/, /modules, /search, /contribute, /feedback)
  * - Academic years (/year/1..5)
  * - Modules (/module/[id])
  * - Subjects (/module/[id]/[subjectSlug])
@@ -720,7 +720,6 @@ export function generateSitemapEntries(data: SitemapSourceData): SitemapEntry[] 
   addEntry('/', 1.0, 'daily');
   addEntry('/modules', 0.9, 'daily');
   addEntry('/search', 0.8, 'daily');
-  addEntry('/team', 0.5, 'monthly');
   addEntry('/contribute', 0.5, 'monthly');
   addEntry('/feedback', 0.4, 'monthly');
 

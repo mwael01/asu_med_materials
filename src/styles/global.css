@@ -146,3 +146,6 @@ html {
   ::view-transition-old(page-content),
   ::view-transition-new(page-content) { animation: none; }
 }
+
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }

@@ -100,6 +100,19 @@ const scheduleDates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 
     </section>
   )}
 
+  {usesSubjectTeachers(module.id) && (
+    <nav aria-label="Exam preparation" class="mb-6 grid grid-cols-2 gap-3">
+      {([{ path: 'assessment', title: 'Assessment' }, { path: 'practical', title: 'Practical' }]).map(({ path, title }) => (
+        <a
+          href={`/module/${module.id}/${path}`}
+          class="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold hover:border-rose-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-rose-500"
+        >
+          <span>{title}</span><span aria-hidden="true">›</span>
+        </a>
+      ))}
+    </nav>
+  )}
+
   <NavigationCards
     compactMobile={usesSubjectTeachers(module.id)}
     items={(activeSubjects.length > 0 ? activeSubjects : module.subjects).map(subject => ({

@@ -8,14 +8,16 @@ Cardiovascular System and Respiratory subjects open a teacher directory when tea
 
 Subject cards have taller rows with subject-specific medical icons in soft-colored left panels; lesson cards carry the same subject treatment. Module pages contain only subject navigation. Materials without a matching subject remain available through discovery and search.
 
-The topbar links to Home, Videos, PDFs, and Flashcards, with a Search shortcut. Mobile navigation offers the same destinations. Team and Contribute remain in secondary navigation. Home and profile allow year changes, including for signed-in users. No welcome quote or stored active-module selection interrupts this flow. First-visit selection preserves shared destinations. If storage is unavailable, the year survives in memory for the current page; a fresh page load may prompt again.
+The topbar links to Home, Videos, PDFs, and Flashcards, with a Search shortcut. Mobile navigation offers the same destinations. Contribute remains in secondary navigation. The topbar dark-mode switch saves the chosen theme on this device. Home and profile allow year changes, including for signed-in users. No welcome quote or stored active-module selection interrupts this flow. First-visit selection preserves shared destinations. If storage is unavailable, the year survives in memory for the current page; a fresh page load may prompt again.
 
 Routes:
 
 | Route | Purpose |
 | --- | --- |
 | `/` | Saved year's modules |
-| `/module/[id]` | Subject cards |
+| `/module/[id]` | Subject cards and exam preparation links for CVS and Respiratory |
+| `/module/[id]/assessment` | Study scope by subject and links to practice assessments |
+| `/module/[id]/practical` | Practical sessions and revision lessons grouped by subject |
 | `/module/[id]/[subject]` | Subject browsing with optional `?view=lessons`, `?view=practical`, or `?view=revision` for CVS and Respiratory |
 | `/module/[id]/[subject]/teacher/[teacherKey]` | CVS or Respiratory teacher workspace, or the staff lesson directory for `department` |
 | `/module/[id]/[subject]/lesson/[lessonId]` | Doctors, flashcards, and resources without a doctor |
@@ -30,7 +32,7 @@ Astro’s client router crossfades page content over 160 ms while retaining the 
 
 ## Firestore contract
 
-Firestore is the only catalogue source. `lessons/{id}` stores `id`, `title`, `moduleId`, `subject`, numeric `order`, and boolean `active`. Lessons refer to an existing module and one of its subjects. Public pages use active lessons from visible modules; existing semester and module visibility rules still apply.
+Firestore is the only catalogue source. A module can store `assessmentScope` with a `sourceUrl` and an ordered list of `topics` containing existing `lessonId` values and optional `scope` notes for partial lessons. The assessment page credits the scope source. Changing scope does not alter lesson materials. `lessons/{id}` stores `id`, `title`, `moduleId`, `subject`, numeric `order`, and boolean `active`. Lessons refer to an existing module and one of its subjects. Public pages use active lessons from visible modules; existing semester and module visibility rules still apply.
 
 Materials optionally reference a lesson using legacy `lessonId`, or several lessons through `material_lesson_links` documents containing `materialId`, `lessonId`, and `moduleId`. Shared links may span subjects within the same module. The catalogue caches links with the material version and attaches them to materials in memory; they are never stored as embedded `lessonLinks` fields. Legacy assignments retain their module/subject checks. Assignment applies to the entire material, including its ordered `videos` and `documents`. No titles are interpreted as public lesson assignments and no existing bundles are split. Collections retain their separate curated-pack behavior.
 

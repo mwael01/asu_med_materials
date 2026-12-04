@@ -2,6 +2,7 @@
 import type { NavCrumb, NavCrumbOption } from '../../types/navigation';
 import type { ModuleInfo } from '../../types/materials';
 import MobileMenu from './MobileMenu.astro';
+import ThemeSwitch from './ThemeSwitch.astro';
 import { getAllModules } from '../../data/modules';
 import { getMaterialsVersionFromFirestore } from '../../firebase/firestore';
 import { getYearModules } from '../../utils/moduleHelpers';
@@ -306,6 +307,8 @@ const modulesByYear: Record<number, ModuleInfo[]> = {
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
       </a>
+
+      <ThemeSwitch />
 
       <!-- Bookmarks Trigger -->
       <button

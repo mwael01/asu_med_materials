@@ -10,7 +10,7 @@ import { getMaterialsByModuleAndSubject } from '../../../data/materials';
 import { getPublicLessons } from '../../../data/catalogue.server';
 import { getMaterialsVersionFromFirestore } from '../../../firebase/firestore';
 import { subjectToSlug } from '../../../utils/slug';
-import { lessonsForSubject, lessonPath, isRevisionLesson } from '../../../utils/lessons';
+import { lessonsForSubject, lessonPath, isPracticalLesson, isRevisionLesson } from '../../../utils/lessons';
 import { studyEntries } from '../../../utils/studyContent';
 import { isMaterialAssignedToLesson } from '../../../utils/materialLessonLinks';
 import { departmentLessons, subjectTeachers, usesSubjectTeachers } from '../../../utils/subjectTeachers';
@@ -84,18 +84,14 @@ const teacherMaterialIds = new Set(teachers.flatMap(teacher => teacher.items.map
 const populated = new Set(subjectLessons.filter(lesson =>
   materials.some(material => isMaterialAssignedToLesson(material, lesson))
 ).map(lesson => lesson.id));
-const isPractical = (lesson: typeof subjectLessons[number]) =>
-  lesson.revisionType === 'practical' || Boolean(lesson.sessionWeeks?.length) ||
-  /(?:-practical$|-session-)/.test(lesson.id);
-
 const regularLessons = subjectLessons.filter(lesson =>
-  !isRevisionLesson(lesson) && (!teacherFlow || !isPractical(lesson))
+  !isRevisionLesson(lesson) && (!teacherFlow || !isPracticalLesson(lesson))
 );
 const practicalLessons = teacherFlow
-  ? subjectLessons.filter(lesson => isPractical(lesson) && populated.has(lesson.id))
+  ? subjectLessons.filter(lesson => isPracticalLesson(lesson) && populated.has(lesson.id))
   : [];
 const revisionLessons = subjectLessons.filter(lesson =>
-  isRevisionLesson(lesson) && populated.has(lesson.id) && (!teacherFlow || !isPractical(lesson))
+  isRevisionLesson(lesson) && populated.has(lesson.id) && (!teacherFlow || !isPracticalLesson(lesson))
 );
 
 const browseOptions = [

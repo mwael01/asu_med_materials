@@ -1,0 +1,13 @@
+---
+import ModuleExamPage from '../../../components/study/ModuleExamPage.astro';
+import { getModuleById } from '../../../data/modules';
+import { getMaterialsVersionFromFirestore } from '../../../firebase/firestore';
+import { usesSubjectTeachers } from '../../../utils/subjectTeachers';
+
+const id = Astro.params.id || '';
+if (!usesSubjectTeachers(id)) return Astro.redirect('/404');
+const version = await getMaterialsVersionFromFirestore();
+const module = await getModuleById(id, version);
+if (!module) return Astro.redirect('/404');
+---
+<ModuleExamPage module={module} mode="assessment" version={version} />

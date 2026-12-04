@@ -116,12 +116,13 @@ const allModules = await getAllModules(catalogueVersion);
 
     <ClientRouter />
 
-    <!-- Permanent Dark Mode -->
     <script is:inline>
-      document.documentElement.classList.add('dark');
       try {
-        localStorage.setItem('theme', 'dark');
-      } catch (e) {}
+        if (localStorage.getItem('theme') === 'light') {
+          document.documentElement.classList.remove('dark');
+          document.querySelector('meta[name="theme-color"]').content = '#fafafa';
+        }
+      } catch {}
     </script>
 
     <!-- Eager Cache & User Year Warmup for instant 0ms access -->
@@ -155,7 +156,7 @@ const allModules = await getAllModules(catalogueVersion);
       <script src={`https://www.google.com/recaptcha/enterprise.js?render=${RECAPTCHA_ENTERPRISE_SITE_KEY}`} async defer></script>
     )}
   </head>
-  <body class="min-h-dvh flex flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500 selection:text-white">
+  <body class="min-h-dvh flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased selection:bg-emerald-500 selection:text-white">
     <!-- Global Top Progress Bar for Instant Route Feedback -->
     <div
       id="global-nav-progress"

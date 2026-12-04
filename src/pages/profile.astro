@@ -341,22 +341,6 @@ const allMaterials = await getAllMaterials();
             </p>
           </div>
 
-          <!-- Admin Role Description (Displayed on Core Team Card) -->
-          <div id="group-admin-role-desc" class="hidden">
-            <label for="edit-admin-role-desc" class="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
-              Admin Role Description (الدور في الفريق)
-            </label>
-            <input
-              type="text"
-              id="edit-admin-role-desc"
-              placeholder="e.g. مطور المنصة ومسؤول المواد الدراسية"
-              class="w-full text-xs px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:text-zinc-100"
-            />
-            <p class="text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
-              يظهر هذا المسمى أسفل اسمك في بطاقتك بقسم الفريق الأساسي (Core Team).
-            </p>
-          </div>
-
           <!-- Social / Contact Links for all users -->
           <div class="space-y-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
             <div class="flex items-center justify-between">
@@ -365,7 +349,7 @@ const allMaterials = await getAllMaterials();
                   Social & Contact Links (وسائل التواصل والروابط)
                 </label>
                 <p class="text-[10px] text-zinc-400 dark:text-zinc-500">
-                  تظهر روابطك في ملفك الشخصي وفي بطاقة الفريق إذا كنت مسؤولاً.
+                  تظهر روابطك في ملفك الشخصي.
                 </p>
               </div>
               <button
@@ -930,20 +914,6 @@ const allMaterials = await getAllMaterials();
       if (editYear) editYear.value = profile.academicYear ? String(profile.academicYear) : '';
       if (editBio) editBio.value = profile.bio || '';
 
-      // Admin role field in form
-      const groupAdminRoleDesc = document.getElementById('group-admin-role-desc');
-      const editAdminRoleDesc = document.getElementById('edit-admin-role-desc') as HTMLInputElement | null;
-      if (groupAdminRoleDesc) {
-        if (profile.role === 'admin') {
-          groupAdminRoleDesc.classList.remove('hidden');
-          if (editAdminRoleDesc) {
-            editAdminRoleDesc.value = profile.adminRoleDescription || '';
-          }
-        } else {
-          groupAdminRoleDesc.classList.add('hidden');
-        }
-      }
-
       // Populate contacts editor list
       renderContactsEditor(profile.contacts || []);
 
@@ -1266,11 +1236,6 @@ const allMaterials = await getAllMaterials();
         currentProfile.bio = editBio;
         currentProfile.photoURL = avatarUrl || undefined;
         currentProfile.contacts = getEnteredContacts();
-
-        if (currentProfile.role === 'admin') {
-          const roleInput = document.getElementById('edit-admin-role-desc') as HTMLInputElement | null;
-          currentProfile.adminRoleDescription = roleInput?.value.trim() || undefined;
-        }
 
         await upsertUserProfile(currentProfile);
 

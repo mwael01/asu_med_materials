@@ -64,6 +64,11 @@ export function lessonsForSubject(lessons: Lesson[], moduleId: string, subject: 
 }
 
 /** Determines if a lesson is a revision lesson (Practical, Assessments, Finals) */
+export function isPracticalLesson(lesson: Lesson): boolean {
+  return lesson.revisionType === 'practical' || Boolean(lesson.sessionWeeks?.length) ||
+    /(?:-practical$|-session-)/.test(lesson.id);
+}
+
 export function isRevisionLesson(lesson: Lesson): boolean {
   return Boolean(
     lesson.isRevision ||

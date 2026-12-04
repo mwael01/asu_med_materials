@@ -64,6 +64,10 @@ export interface ModuleInfo {
   icon?: string;
   color?: string;
   order?: number;
+  assessmentScope?: {
+    sourceUrl: string;
+    topics: { lessonId: string; scope?: string }[];
+  };
   schedule?: {
     startDate: string;
     endDate: string;
