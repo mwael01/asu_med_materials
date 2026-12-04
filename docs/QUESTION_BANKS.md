@@ -33,4 +33,4 @@ An optional `newLessons` list can define missing destinations using `id`, `modul
 
 Keep past papers grouped by their original exam names at module level. Set `teacher` only when the author is verified. That metadata places a bank under Teacher exams. The optional source field is reserved for internal provenance.
 
-Students open a bank, choose an attempt length and question order, and can shuffle answer options. They can choose feedback after each question or at the end, review all completed answers, and retry missed questions.
+Students open a bank, choose an attempt length and question order, and can shuffle answer options. They can choose feedback after each question or at the end, review all completed answers, and retry missed questions. On a keyboard, number keys select an answer and Enter continues. The solver respects reduced-motion preferences.

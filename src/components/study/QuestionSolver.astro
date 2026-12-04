@@ -45,10 +45,11 @@ const settings = { url: bank.url, count: bank.count };
         <div data-choices class="grid gap-2"></div>
       </fieldset>
     </div>
-    <p data-feedback role="status" class="mt-4 whitespace-pre-wrap text-sm"></p>
-    <div class="mt-5 flex flex-wrap gap-2">
-      <button type="button" data-check disabled class="min-h-11 rounded-lg bg-emerald-700 px-4 font-medium text-white disabled:opacity-50">Check answer</button>
-      <button type="button" data-next hidden class="min-h-11 rounded-lg border border-zinc-300 px-4 font-medium dark:border-zinc-700">Next question</button>
+    <p data-feedback role="status" class="answer-feedback whitespace-pre-wrap text-sm leading-relaxed"></p>
+    <div class="mt-5 flex flex-wrap items-center gap-3">
+      <button type="button" data-check disabled class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800 disabled:opacity-50">Check answer</button>
+      <button type="button" data-next hidden class="quiz-action bg-emerald-700 px-4 text-white hover:bg-emerald-800">Next question</button>
+      <p data-shortcuts class="hidden text-xs text-zinc-600 sm:block dark:text-zinc-400">Use number keys to choose · Enter to continue</p>
     </div>
   </div>
 
@@ -71,3 +72,57 @@ const settings = { url: bank.url, count: bank.count };
   initQuestionSolver();
   document.addEventListener('astro:after-swap', initQuestionSolver);
 </script>
+
+
+<style>
+  .quiz-action {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: background-color 140ms ease, opacity 140ms ease;
+  }
+
+  .quiz-action:focus-visible {
+    outline: 2px solid var(--color-emerald-600);
+    outline-offset: 3px;
+  }
+
+  .answer-feedback:empty {
+    display: none;
+  }
+
+  .answer-feedback[data-outcome] {
+    margin-top: 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid;
+    border-radius: 0.625rem;
+  }
+
+  .answer-feedback[data-outcome='correct'] {
+    color: light-dark(var(--color-emerald-900), var(--color-emerald-100));
+    background: light-dark(var(--color-emerald-50), var(--color-emerald-950));
+    border-color: light-dark(var(--color-emerald-200), var(--color-emerald-800));
+  }
+
+  .answer-feedback[data-outcome='incorrect'] {
+    color: light-dark(var(--color-rose-900), var(--color-rose-100));
+    background: light-dark(var(--color-rose-50), var(--color-rose-950));
+    border-color: light-dark(var(--color-rose-200), var(--color-rose-800));
+  }
+
+  progress::-webkit-progress-value {
+    transition: width 180ms ease-out;
+  }
+
+  @media (min-width: 640px) {
+    .quiz-action { width: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quiz-action,
+    progress::-webkit-progress-value {
+      transition: none;
+    }
+  }
+</style>

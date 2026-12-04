@@ -90,6 +90,7 @@ export async function initQuestionSolver() {
   function renderQuestion() {
     const question = session[answered.length];
     feedback.textContent = '';
+    delete feedback.dataset.outcome;
     check.disabled = true;
     check.hidden = false;
     check.textContent = mode.value === 'end' ? 'Submit answer' : 'Check answer';
@@ -104,7 +105,7 @@ export async function initQuestionSolver() {
     position.textContent = `Question ${answered.length + 1} of ${session.length}`;
     prompt.textContent = question.text || 'Choose the answer that matches the figure.';
     const indexes = question.choices.map((_, i) => i);
-    inputs = (shuffleAnswers.checked ? shuffled(indexes) : indexes).map(i => {
+    inputs = (shuffleAnswers.checked ? shuffled(indexes) : indexes).map((i, order) => {
       const row = document.createElement('label');
       row.className = 'flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 p-3 whitespace-pre-wrap transition-colors hover:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500 has-checked:border-emerald-500 has-checked:bg-emerald-50 dark:border-zinc-700 dark:has-checked:bg-emerald-950/40';
       const input = document.createElement('input');
@@ -113,9 +114,13 @@ export async function initQuestionSolver() {
       input.value = String(i);
       input.className = 'mt-1 accent-emerald-600';
       input.addEventListener('change', () => { check.disabled = false; });
+      const shortcut = document.createElement('span');
+      shortcut.className = 'hidden shrink-0 rounded border border-zinc-300 px-1.5 text-xs leading-5 text-zinc-600 sm:inline-block dark:border-zinc-700 dark:text-zinc-400';
+      shortcut.setAttribute('aria-hidden', 'true');
+      shortcut.textContent = String(order + 1);
       const content = choiceContent(question.choices[i], 'Answer option figure');
       content.dir = 'auto';
-      row.append(input, content);
+      row.append(input, shortcut, content);
       choices.append(row);
       return input;
     });
@@ -199,13 +204,30 @@ export async function initQuestionSolver() {
     const correctInput = inputs.find(option => Number(option.value) === question.answer);
     correctInput?.parentElement?.classList.add('ring-2', 'ring-emerald-500');
     if (!correct) input.parentElement?.classList.add('ring-2', 'ring-rose-500');
+    feedback.dataset.outcome = correct ? 'correct' : 'incorrect';
     feedback.textContent = [
       correct ? 'Correct.' : `Correct answer: ${question.choices[question.answer].text || 'the highlighted option'}`,
       question.explanation,
     ].filter(Boolean).join('\n\n');
     next.textContent = answered.length < session.length ? 'Next question' : 'See results';
     next.hidden = false;
+    animate(feedback);
     next.focus();
+  });
+  body.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+    if (/^[1-9]$/.test(event.key) && !check.hidden) {
+      const input = inputs[Number(event.key) - 1];
+      if (!input || input.disabled) return;
+      event.preventDefault();
+      input.click();
+      input.focus();
+    } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
+      const action = next.hidden ? check : next;
+      if (action.disabled || action.hidden) return;
+      event.preventDefault();
+      action.click();
+    }
   });
   next.addEventListener('click', advance);
   retry.addEventListener('click', () => start(answered.filter(item => item.question.answer !== item.selected).map(item => item.question)));
