@@ -8,7 +8,7 @@ export function questionBanks(value: unknown): QuestionBankRef[] {
   ) : [];
 }
 
-export async function loadQuestions(bank: QuestionBankRef): Promise<StudyQuestion[]> {
+export async function loadQuestions(bank: Pick<QuestionBankRef, 'url' | 'count'>): Promise<StudyQuestion[]> {
   const response = await fetch(bank.url, { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('Question bank unavailable');
   const data: unknown = await response.json();

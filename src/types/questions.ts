@@ -4,6 +4,7 @@ export interface QuestionBankRef {
   url: string;
   count: number;
   source?: string;
+  teacher?: string;
 }
 
 export interface QuestionChoice {

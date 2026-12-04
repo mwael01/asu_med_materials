@@ -7,6 +7,6 @@ const module = await getModuleById(Astro.params.id || '');
 if (!module) return Astro.redirect('/404');
 const kind = Astro.url.searchParams.get('kind');
 const mode = kind === 'assessment' || kind === 'practical' ? kind : null;
-const banks = questionBanks(module.questionBanks).filter(bank => !mode || bank.id.startsWith(`${mode}-`));
+const banks = questionBanks(module.questionBanks).filter(bank => !mode || bank.id.startsWith(`${mode}-`) || (mode === 'assessment' && bank.teacher));
 ---
 <QuestionBankPage title={module.title} banks={banks} backHref={`/module/${module.id}${mode ? `/${mode}` : ''}`} />

@@ -67,7 +67,7 @@ export interface ModuleInfo {
   order?: number;
   questionBanks?: QuestionBankRef[];
   assessmentScope?: {
-    sourceUrl: string;
+    sourceUrl?: string;
     topics: { lessonId: string; scope?: string }[];
   };
   schedule?: {

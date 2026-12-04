@@ -163,6 +163,8 @@ def publish(banks, assets, new_lessons):
             metadata = {'id': entry['id'], 'title': entry['title'], 'count': count, 'url': urls[digest(content)]}
             if entry.get('source'):
                 metadata['source'] = entry['source']
+            if entry.get('teacher'):
+                metadata['teacher'] = entry['teacher']
             if existing[target].get(entry['id']) != metadata:
                 existing[target][entry['id']] = metadata
                 changed[target] = existing[target]

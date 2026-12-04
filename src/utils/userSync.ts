@@ -1,3 +1,4 @@
+import { canonicalMaterialId } from './materialIdentity';
 import { onAuthChange, getCachedUserProfile, setCachedUserProfile } from '../firebase/auth';
 import {
   getStoredBookmarkIds,
@@ -20,8 +21,8 @@ function mergeAndSync(uid: string, remoteProfile: { bookmarks?: string[]; comple
   const localBookmarks = getStoredBookmarkIds();
   const localStudied = getStoredStudiedIds();
 
-  const mergedBookmarks = Array.from(new Set([...cloudBookmarks, ...localBookmarks]));
-  const mergedStudied = Array.from(new Set([...cloudStudied, ...localStudied]));
+  const mergedBookmarks = Array.from(new Set([...cloudBookmarks, ...localBookmarks].map(canonicalMaterialId)));
+  const mergedStudied = Array.from(new Set([...cloudStudied, ...localStudied].map(canonicalMaterialId)));
 
   const localBookmarksChanged =
     mergedBookmarks.length !== localBookmarks.length ||
@@ -33,7 +34,9 @@ function mergeAndSync(uid: string, remoteProfile: { bookmarks?: string[]; comple
 
   const cloudNeedsUpdate =
     mergedBookmarks.length !== cloudBookmarks.length ||
-    mergedStudied.length !== cloudStudied.length;
+    mergedStudied.length !== cloudStudied.length ||
+    cloudBookmarks.some(id => !mergedBookmarks.includes(id)) ||
+    cloudStudied.some(id => !mergedStudied.includes(id));
 
   if (localBookmarksChanged || localStudiedChanged) {
     isUpdatingFromCloud = true;

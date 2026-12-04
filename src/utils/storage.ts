@@ -1,3 +1,4 @@
+import { canonicalMaterialId } from './materialIdentity';
 import type { AcademicYear } from '../types/materials';
 
 const BOOKMARKS_STORAGE_KEY = 'asumed_bookmarks';
@@ -10,12 +11,16 @@ export const DEVELOPER_WELCOME_VERSION = 'v1';
 let memoryYear: AcademicYear | null = null;
 let memoryDeveloperWelcomeSeen = false;
 
+function normalizeMaterialIds(values: unknown): string[] {
+  return Array.isArray(values) ? [...new Set(values.filter(id => typeof id === 'string').map(canonicalMaterialId))] : [];
+}
+
 // Bookmarks management
 export function getStoredBookmarkIds(): string[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(BOOKMARKS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return raw ? normalizeMaterialIds(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
@@ -24,7 +29,7 @@ export function getStoredBookmarkIds(): string[] {
 export function saveBookmarkIds(ids: string[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(ids));
+    localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(normalizeMaterialIds(ids)));
     window.dispatchEvent(new CustomEvent('bookmarks-updated', { detail: ids }));
   } catch (err) {
     console.error('Failed to save bookmarks to localStorage', err);
@@ -32,10 +37,11 @@ export function saveBookmarkIds(ids: string[]): void {
 }
 
 export function isItemBookmarked(id: string): boolean {
-  return getStoredBookmarkIds().includes(id);
+  return getStoredBookmarkIds().includes(canonicalMaterialId(id));
 }
 
 export function toggleItemBookmark(id: string): boolean {
+  id = canonicalMaterialId(id);
   const current = getStoredBookmarkIds();
   const index = current.indexOf(id);
   let updated: string[];
@@ -60,8 +66,8 @@ export function getStoredStudiedIds(): string[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        memoryStudiedFallback = parsed;
-        return parsed;
+        memoryStudiedFallback = normalizeMaterialIds(parsed);
+        return memoryStudiedFallback;
       }
     }
   } catch (err) {
@@ -71,6 +77,7 @@ export function getStoredStudiedIds(): string[] {
 }
 
 export function saveStudiedIds(ids: string[], sourceId?: string): void {
+  ids = normalizeMaterialIds(ids);
   memoryStudiedFallback = [...ids];
   if (typeof window === 'undefined') return;
   try {
@@ -84,7 +91,7 @@ export function saveStudiedIds(ids: string[], sourceId?: string): void {
 }
 
 export function isItemStudied(id: string): boolean {
-  return getStoredStudiedIds().includes(id);
+  return getStoredStudiedIds().includes(canonicalMaterialId(id));
 }
 
 export function toggleItemStudied(id: string): boolean {

@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import PageHeading from '../common/PageHeading.astro';
 import QuestionSolver from './QuestionSolver.astro';
+import QuestionBankCards from './QuestionBankCards.astro';
 import type { QuestionBankRef } from '../../types/questions';
 
 interface Props {
@@ -11,29 +12,24 @@ interface Props {
 }
 
 const { title, banks, backHref } = Astro.props;
+const kind = Astro.url.searchParams.get('kind');
 const selected = Astro.url.searchParams.get('bank');
-const bank = selected ? banks.find(item => item.id === selected) : banks.length === 1 ? banks[0] : undefined;
-
+const bank = selected ? banks.find(item => item.id === selected)
+  : banks.length === 1 && !kind && !banks[0].teacher && !banks[0].id.startsWith('assessment-') ? banks[0] : undefined;
+const groups = [
+  { title: 'Previous exams', banks: banks.filter(item => !item.teacher && item.id.startsWith('assessment-')) },
+  { title: 'Teacher exams', banks: banks.filter(item => item.teacher) },
+  { title: 'Practice banks', banks: banks.filter(item => !item.teacher && !item.id.startsWith('assessment-')) }
+].filter(group => group.banks.length);
+const listHref = kind ? `?kind=${encodeURIComponent(kind)}` : Astro.url.pathname;
 ---
 <Layout title={`Practice questions | ${title} | ASU Med`} backHref={backHref}>
-  <PageHeading title="Practice questions" />
-  <p class="mb-5 text-sm text-zinc-600 dark:text-zinc-400">{title}</p>
-  {banks.length > 1 && (
-    <form method="get" class="mb-5 flex flex-wrap items-end gap-2">
-      {Astro.url.searchParams.has('kind') && <input type="hidden" name="kind" value={Astro.url.searchParams.get('kind')} />}
-      <label class="grid gap-1 text-sm font-medium">
-        Question bank
-        <select name="bank" class="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900">
-          {banks.map(item => <option value={item.id} selected={bank?.id === item.id}>{item.title}</option>)}
-        </select>
-      </label>
-      <button class="min-h-11 rounded-lg bg-emerald-700 px-4 font-medium text-white">Open bank</button>
-    </form>
-  )}
-  {bank?.source && <p class="mb-3 text-sm text-zinc-600 dark:text-zinc-400">{bank.source}</p>}
-  {bank ? <QuestionSolver bank={bank} /> : (
-    <p class="text-sm text-zinc-600 dark:text-zinc-400">
-      {banks.length ? 'Choose a bank to start practicing.' : 'No question banks are available here yet.'}
-    </p>
-  )}
+  <PageHeading title={bank?.title || 'Practice questions'} />
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-zinc-600 dark:text-zinc-400">{title}{bank?.teacher ? ` · ${bank.teacher}` : ''}</p>
+    {selected && <a class="text-sm font-medium underline underline-offset-4" href={listHref}>All question banks</a>}
+  </div>
+  {bank ? <QuestionSolver bank={bank} /> : groups.length
+    ? groups.map(group => <QuestionBankCards title={group.title} banks={group.banks} kind={kind} />)
+    : <p class="text-sm text-zinc-600 dark:text-zinc-400">No question banks are available here yet.</p>}
 </Layout>

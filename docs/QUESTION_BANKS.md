@@ -31,4 +31,6 @@ Use the existing Telegram materials Python environment and Wrangler upload confi
 
 An optional `newLessons` list can define missing destinations using `id`, `moduleId`, `subject`, `title`, `order`, and `active`. The importer checks that each subject exists on its module and creates the lesson and its question reference atomically. Use a complete bank export when replacing an existing bank ID. A bank that spans several existing ASU Med lesson parts can use the same immutable R2 object from each lesson.
 
-MedLuxury lesson exports map to the Blood & Lymphatic, Respiratory, and CVS curriculum. Past papers retain their source names and group at module level. CVS Focus questions merge into their original lecture bank. Generic banks carry MedLuxury as the source credit, with no individual teacher assignment.
+Keep past papers grouped by their original exam names at module level. Set `teacher` only when the author is verified. That metadata places a bank under Teacher exams. The optional source field is reserved for internal provenance.
+
+Students open a bank, choose an attempt length and question order, and can shuffle answer options. They can choose feedback after each question or at the end, review all completed answers, and retry missed questions.

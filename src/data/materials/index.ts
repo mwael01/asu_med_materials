@@ -1,3 +1,4 @@
+import { canonicalMaterialId } from '../../utils/materialIdentity';
 import type { MaterialItem, AcademicYear } from '../../types/materials';
 import { getPublicMaterials } from '../catalogue.server';
 import { getAllModules } from '../modules';
@@ -118,7 +119,7 @@ export async function getPlaylistById(id: string, version?: number): Promise<Mat
   }
   // Fallback: check getPublicMaterials directly so valid playlists in non-active modules or semester 2 are not dropped
   const allRaw = await getPublicMaterials(version);
-  const found = allRaw.find((item) => item.id === id);
+  const found = allRaw.find((item) => item.id === id) ?? allRaw.find((item) => item.id === canonicalMaterialId(id));
   if (found && isPlaylist(found)) {
     return found;
   }
@@ -133,5 +134,5 @@ export async function getMaterialById(id: string, version?: number): Promise<Mat
   if (material) return material;
   // Fallback: check getPublicMaterials directly so valid materials in non-active modules or semester 2 are not dropped
   const allRaw = await getPublicMaterials(version);
-  return allRaw.find((item) => item.id === id) || null;
+  return allRaw.find((item) => item.id === id) ?? allRaw.find((item) => item.id === canonicalMaterialId(id)) ?? null;
 }

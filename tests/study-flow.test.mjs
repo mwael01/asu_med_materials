@@ -7,6 +7,7 @@ import * as imageCaptions from '../src/scripts/study/imageCaption.ts';
 import * as progressHelpers from '../src/utils/studyProgress.ts';
 import * as searchHelpers from '../src/utils/search.ts';
 import * as documentHelpers from '../src/utils/documentViewer.ts';
+import * as materialIdentity from '../src/utils/materialIdentity.ts';
 import * as folderHelpers from '../src/utils/localFolderManager.ts';
 
 class Element {
@@ -243,7 +244,7 @@ test('unavailable or malformed year storage never sends a fresh visitor to Respi
     const globals = { ...state.globals(), localStorage: {
       getItem() { if (raw === 'unavailable') throw new Error('Blocked'); return raw; },
     } };
-    const storage = await loadClient('utils/storage.ts', {}, globals);
+    const storage = await loadClient('utils/storage.ts', { './materialIdentity': materialIdentity }, globals);
     const { initHomeYearRedirect } = await loadClient('scripts/navigation/homeYearRedirect.ts', {
       '../../utils/storage': storage,
       'astro:transitions/client': { navigate() { assert.fail(`Unexpected redirect for ${raw}`); } },
@@ -296,14 +297,14 @@ test('search scopes query results to the saved year and keeps explicit all-years
 
 test('year persistence rejects malformed preferences and remains usable when storage is unavailable', async () => {
   const state = browser();
-  const { getUserStoredYear, setUserStoredYear } = await loadClient('utils/storage.ts', {}, state.globals());
+  const { getUserStoredYear, setUserStoredYear } = await loadClient('utils/storage.ts', { './materialIdentity': materialIdentity }, state.globals());
   state.storage.set('asumed_user_year','2abc'); assert.equal(getUserStoredYear(),null);
   state.storage.set('asumed_user_year','2.5'); assert.equal(getUserStoredYear(),null);
   state.storage.set('asumed_user_year','7'); assert.equal(getUserStoredYear(),null);
   setUserStoredYear(3); assert.equal(state.storage.get('asumed_user_year'),'3'); assert.equal(getUserStoredYear(),3);
   let changes = 0;
   state.window.addEventListener('user-preferences-updated',() => changes++);
-  const unavailable = await loadClient('utils/storage.ts', {}, { ...state.globals(), localStorage: {
+  const unavailable = await loadClient('utils/storage.ts', { './materialIdentity': materialIdentity }, { ...state.globals(), localStorage: {
     getItem() { throw new Error('Unavailable'); }, setItem() { throw new Error('Unavailable'); },
   } });
   unavailable.setUserStoredYear(4);

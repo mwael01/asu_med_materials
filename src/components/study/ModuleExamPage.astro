@@ -2,6 +2,8 @@
 import Layout from '../../layouts/Layout.astro';
 import PageHeading from '../common/PageHeading.astro';
 import StudyTopicList from './StudyTopicList.astro';
+import ResourceGrid from '../materials/ResourceGrid.astro';
+import { isDepartmentMaterial } from '../../utils/teacherGrouping';
 import { getPublicLessons } from '../../data/catalogue.server';
 import { getMaterialsByModule } from '../../data/materials';
 import { getMaterialsVersionFromFirestore } from '../../firebase/firestore';
@@ -41,13 +43,16 @@ const groups = module.subjects.map(subject => {
   return { subject, studyTopics, practiceQuestions };
 });
 const bankKind = practical ? 'practical' : 'assessment';
-const hasBank = module.questionBanks?.some(bank => bank.id.startsWith(`${bankKind}-`));
+const hasBank = module.questionBanks?.some(bank => bank.id.startsWith(`${bankKind}-`) || (!practical && bank.teacher));
 const dates = module.schedule?.assessments.filter(item =>
   practical ? /practical/i.test(item.title) : /assessment/i.test(item.title)
 ) ?? [];
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const topicGroups = groups.filter(group => group.studyTopics.length);
 const questionGroups = groups.filter(group => group.practiceQuestions.length);
+const teacherExams = practical ? [] : materials.filter(material =>
+  material.category === 'exams' && Boolean(material.author?.length) && !isDepartmentMaterial(material)
+);
 ---
 <Layout title={`${title} | ${module.title} | ASU Med`} backHref={moduleHref} crumbs={[
   { title: module.title, href: moduleHref, isModule: true, year: module.year }, { title }
@@ -65,7 +70,7 @@ const questionGroups = groups.filter(group => group.practiceQuestions.length);
   ))}
   {!practical && module.assessmentScope && (
     <p class="mb-5 text-sm text-zinc-600 dark:text-zinc-400">
-      Study scope from <a class="underline underline-offset-2 hover:text-rose-600" href={module.assessmentScope.sourceUrl} target="_blank" rel="noopener noreferrer">MedLuxury</a>. Confirm the current scope with the faculty announcement.
+      Confirm the current study scope with the faculty announcement.
     </p>
   )}
   {topicGroups.length ? (
@@ -83,6 +88,12 @@ const questionGroups = groups.filter(group => group.practiceQuestions.length);
       <div class="grid items-start gap-4 md:grid-cols-2">
         {questionGroups.map(group => <StudyTopicList subject={group.subject} topics={group.practiceQuestions} />)}
       </div>
+    </section>
+  )}
+  {teacherExams.length > 0 && (
+    <section class="mt-8">
+      <h2 class="mb-3 text-lg font-semibold">Teacher exam resources</h2>
+      <ResourceGrid materials={teacherExams} />
     </section>
   )}
 </Layout>
