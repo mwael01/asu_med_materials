@@ -67,7 +67,9 @@ const examLinks = [
     : module.questionBanks?.some(bank => bank.id.startsWith('assessment-'))
       ? [{ path: 'questions?kind=assessment', title: 'Past papers' }] : []),
   ...(module.questionBanks?.some(bank => bank.teacher)
-    ? [{ path: 'questions?kind=teacher', title: 'Teacher questions' }] : [])
+    ? [{ path: 'questions?kind=teacher', title: 'Teacher questions' }] : []),
+  ...(module.questionBanks?.some(bank => !bank.teacher && !bank.id.startsWith('assessment-'))
+    ? [{ path: 'questions', title: 'Practice questions' }] : [])
 ];
 const seo = buildModuleSeo(module, visibleSubjects);
 const moduleJsonLd = buildModuleJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, visibleSubjects);

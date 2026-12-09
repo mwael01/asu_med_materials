@@ -61,6 +61,7 @@ export async function initQuestionSolver() {
   const position = get('position');
   const frame = get('question-frame');
   const prompt = get('prompt');
+  const questionSource = root.querySelector<HTMLElement>('[data-question-source]');
   const image = get<HTMLImageElement>('prompt-image');
   const choices = get('choices');
   const answerTemplate = get<HTMLTemplateElement>('answer-template');
@@ -120,6 +121,11 @@ export async function initQuestionSolver() {
 
     position.textContent = `Question ${index + 1} of ${session.length}`;
     prompt.textContent = question.text || 'Choose the answer that matches the figure.';
+    if (questionSource) {
+      const sourceText = question.source?.trim() || '';
+      questionSource.hidden = !sourceText;
+      questionSource.textContent = sourceText ? `Source: ${sourceText}` : '';
+    }
     let indexes = answerOrders.get(question.id);
     if (!indexes) {
       indexes = question.choices.map((_, i) => i);
@@ -207,6 +213,13 @@ export async function initQuestionSolver() {
         explanation.dir = 'auto';
         explanation.textContent = question.explanation;
         row.append(explanation);
+      }
+      if (question.source?.trim()) {
+        const source = document.createElement('p');
+        source.className = 'text-xs text-zinc-500 dark:text-zinc-400';
+        source.dir = 'auto';
+        source.textContent = `Source: ${question.source.trim()}`;
+        row.append(source);
       }
       review.append(row);
     }

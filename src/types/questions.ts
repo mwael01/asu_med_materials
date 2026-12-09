@@ -18,4 +18,5 @@ export interface StudyQuestion extends QuestionChoice {
   choices: QuestionChoice[];
   answer: number;
   explanation?: string;
+  source?: string;
 }

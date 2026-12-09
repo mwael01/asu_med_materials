@@ -35,7 +35,12 @@ const listHref = listParams.size ? `?${listParams}` : Astro.url.pathname;
   <div class:list={{ 'mx-auto w-full max-w-3xl': Boolean(bank) }}>
     <PageHeading title={bank?.title || pageTitle} />
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm text-zinc-600 dark:text-zinc-400">{title}{bank?.teacher ? ` · ${bank.teacher}` : ''}</p>
+      <div class="min-w-0">
+        <p class="text-sm text-zinc-600 dark:text-zinc-400">{title}{bank?.teacher ? ` · ${bank.teacher}` : ''}</p>
+        {bank?.source && bank.source !== bank.teacher && (
+          <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Source: {bank.source}</p>
+        )}
+      </div>
       {selected && <a class="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4" href={listHref}>All question banks</a>}
     </div>
   </div>

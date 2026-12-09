@@ -124,7 +124,8 @@ def put_r2(path: Path, entry: dict) -> str:
     url = f"{domain}/{key}?v={entry['sha256']}"
     if verify_r2(url, entry):
         return url
-    command = [str(ROOT / "node_modules/.bin/wrangler"), "r2", "object", "put", f"{bucket}/{key}",
+    wrangler_bin = str(ROOT / "node_modules/.bin" / ("wrangler.cmd" if os.name == "nt" else "wrangler"))
+    command = [wrangler_bin, "r2", "object", "put", f"{bucket}/{key}",
                "--file", str(path), "--content-type", entry["mime"],
                "--cache-control", "public, max-age=31536000, immutable" + (", no-transform" if entry["mime"] == "text/html" else ""), "--content-disposition", "inline", "--remote"]
     environment = {**os.environ, "CI": "1", "WRANGLER_SEND_METRICS": "false", "NO_UPDATE_NOTIFIER": "1"}

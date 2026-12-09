@@ -82,6 +82,8 @@ def prepare(source, directory):
             question = {**prompt, 'id': key, 'choices': options, 'answer': index}
             if raw.get('explanation'):
                 question['explanation'] = raw['explanation'].strip()
+            if raw.get('source'):
+                question['source'] = raw['source'].strip()
             questions.append(question)
         if questions:
             banks.append((destination, entry, questions))

@@ -6,6 +6,10 @@ The [source review guide](./MATERIAL_REVIEW.md) covers verified sources, lesson 
 
 This document outlines automated helper scripts designed to assist AI agents and developers in maintaining, synchronizing, and expanding educational materials in the ASU Med Materials platform.
 
+## Question bank harvesting & MCQ extraction
+
+Reusable scripts in `scripts/questions/` snapshot the catalogue once, harvest MCQ PDFs/polls from our database, Google Drive, Ain Shams & multi-university Egyptian Telegram channels/bots, and open medical exam banks, extract verified answer-keyed MCQs (`pdf_mcq_extractor.py`), classify them to active curriculum lessons (`lesson_taxonomy.py`), and package validated batches with full source attribution for `scripts/publish-question-banks.py`. See [QUESTION_BANKS.md](./QUESTION_BANKS.md) for full CLI usage.
+
 ## CVS syllabus and materials
 
 Run `python scripts/publish-cvs-materials.py PATH_TO_REVIEWED_PLAN` with the importer Python environment. Keep the temporary JSON plan outside Git. It contains `lessons` and `materials`, with optional `subjects` and `schedule`. The preview checks the exact destination documents. Add `--apply` to create the reviewed records and update the module in one batch with a single catalogue version increment. Existing matching records are skipped. [CVS plan and verification](CVS_MODULE_PLAN.md)

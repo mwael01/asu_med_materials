@@ -31,8 +31,45 @@ Use the existing Telegram materials Python environment and Wrangler upload confi
 
 An optional `newLessons` list can define missing destinations using `id`, `moduleId`, `subject`, `title`, `order`, and `active`. The importer checks that each subject exists on its module and creates the lesson and its question reference atomically. Use a complete bank export when replacing an existing bank ID. A bank that spans several existing ASU Med lesson parts can use the same immutable R2 object from each lesson.
 
-Keep past papers grouped by their original exam names at module level. Set `teacher` only when the author is verified. That metadata places a bank under Teacher exams. The optional source field is reserved for internal provenance.
+Keep past papers grouped by their original exam names at module level. Set `teacher` only when the author or Egyptian university is verified. That metadata places a bank under Teacher questions. Both bank-level `source` (`QuestionBankRef.source`) and optional per-question `source` (`StudyQuestion.source`) are displayed cleanly in the UI (bank cards, practice page header, active question prompt, and end-of-attempt review) so students always see where each question came from.
 
 Practice opens on the first question. The gear menu switches between manual checking, automatic grading, and end-of-attempt feedback, and can shuffle upcoming questions or answer options. Preferences are stored on the device. Previous and Next preserve submitted answers, and the results page supports review and retrying missed questions. Number keys select an answer and Enter continues. The solver respects reduced-motion preferences.
 
 Module **Chapter questions** groups available practice by subject and lesson, and the subject page opens directly to its chapters. Module **Teacher questions** organizes sourced question banks by subject, and verified chapter sections also appear on the corresponding lesson. When converting PDFs, preserve the original answer key and any shared case context. Keep written questions and unavailable keys in the original resource. External practical quizzes stay as links in their practical sections.
+
+## Reusable extraction & harvesting scripts (`scripts/questions/`)
+
+Use the Python environment in `scripts/telegram-materials/.venv` and keep all temporary downloads/exports under the ignored `tmp/question-harvest/` directory:
+
+```bash
+# 1. Take a single read-only Firestore snapshot (minimizes Firestore reads):
+python scripts/questions/snapshot_catalogue.py
+
+# 2. Inventory database PDFs/Drives/Telegram links and authenticated Telegram dialogs:
+python scripts/questions/inventory_sources.py --telegram
+
+# 3. Harvest PDFs from R2, local Telegram staging, and public Google Drive folders:
+python scripts/questions/harvest_database_pdfs.py
+
+# 4. Harvest MCQ PDFs, native quiz polls, and text MCQs from Telegram channels & bots:
+python scripts/questions/harvest_telegram.py scan-channels --vote-quizzes --limit 1000
+python scripts/questions/harvest_telegram.py fetch-range --channel MG_ASU_MED --min-id 795 --max-id 1145 --tag mg_cvs --module year2-cvs
+python scripts/questions/harvest_telegram.py crawl-bot --bot ASUMedZonebot --route "2nd year:1st semester:CVS 🫀" --module year2-cvs
+python scripts/questions/harvest_telegram.py crawl-bot --bot Medicine_way_bot --route "📚 Basic data:CVS module" --module year2-cvs
+python scripts/questions/harvest_telegram.py discover-public
+
+# 5. Optional: filter open-access verified medical exam banks (MedQA & MedMCQA) strictly to active ASU lessons:
+python scripts/questions/harvest_open_med.py --source all
+
+# 6. Extract verified MCQs across all harvested PDFs, polls, and datasets:
+python scripts/questions/extract_all.py --workers 4
+
+# 7. Map to active lessons, deduplicate against existing R2 banks, validate, and export batches:
+python scripts/questions/build_question_banks.py
+
+# 8. Preview and publish (set CLOUDFLARE_ACCOUNT_ID to the account owning R2 bucket `asumed`):
+python scripts/publish-question-banks.py tmp/question-harvest/exports/batch_01.json
+python scripts/publish-question-banks.py tmp/question-harvest/exports/batch_01.json --apply
+```
+
+`pdf_mcq_extractor.py` only emits questions with verified original answer keys (Moodle Attempt Review keys, explicit inline keys, section-bounded answer-key tables, companion answer PDFs, geometric PDF highlight rectangles, or consistent `font_dict` bold markers) and automatically excludes image-dependent stems and broken-spacing OCR text. Blocked third-party domains (such as `medluxury.vercel.app`) are excluded across all harvesters.

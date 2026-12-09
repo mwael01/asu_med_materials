@@ -50,6 +50,7 @@ __pycache__/
 # Temporary material imports and Telegram authentication
 tmp/telegram-materials/
 tmp/telegram-inbox/
+tmp/question-harvest/
 .telegram-materials/
 .asu2learn/
 *.session
