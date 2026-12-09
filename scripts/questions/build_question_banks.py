@@ -29,6 +29,7 @@ import re
 import unicodedata
 import urllib.request
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from lesson_taxonomy import _COMPILED_MODULES, classify_question, normalize_subject
@@ -93,8 +94,28 @@ TEACHER_PATTERNS: list[tuple[re.Pattern, str, str]] = [
     (re.compile(r"\b(mazen)\b", re.I), "Mazen (ASU Student Bank)", "Mazen — ASU Med Question Bank"),
 ]
 
+# Dedicated single-topic Ain Shams lecture MCQ files -> fallback lessonId when stem is generic
+FILE_LESSON_FALLBACKS: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"cvs\s*questions\s*-\s*1\b", re.I), "year2-cvs-phys-l-overview"),
+    (re.compile(r"cvs\s*questions\s*-\s*2\b", re.I), "year2-cvs-phys-l-electric-activity"),
+    (re.compile(r"vascular\s*histology\s*mcq|histo\s*vascular\s*mcq|mcq\s*vascular", re.I), "year2-cvs-histo-l-vessel-structure"),
+    (re.compile(r"cvs\s*histol[oi]gy\s*mcq\s*heart", re.I), "year2-cvs-histo-l-heart-wall"),
+    (re.compile(r"cardiac\s*fuels", re.I), "year2-cvs-bio-l-cardiac-fuels"),
+    (re.compile(r"heart\s*&\s*pericardium", re.I), "year2-cvs-anat-l-pericardium-heart"),
+    (re.compile(r"development\s*of\s*(?:arteries|veins)", re.I), "year2-cvs-anat-l-vessel-embryology"),
+    (re.compile(r"diuretics\s*mcqs", re.I), "year2-cvs-pharm-l-diuretics"),
+    (re.compile(r"heart\s*failure\s*mcqs", re.I), "year2-cvs-pharm-l-heart-failure-drugs"),
+    (re.compile(r"angina\s*questions\s*and\s*answers", re.I), "year2-cvs-pharm-l-ihd-drugs"),
+]
+
 PAST_PAPER_RE = re.compile(
     r"(final|assessment|formative|midterm|past\s*paper|201[89]|202[0-6]|نموذج|فورماتيف|فاينل|department\s*(?:book|mcq)|القسم|الكلية)",
+    re.IGNORECASE,
+)
+
+# Source PDFs verified to have corrupted/shifted printed answer keys or off-module content
+BLACKLISTED_SOURCE_RE = re.compile(
+    r"(bg\s*anatomy\s*cvs\s*mcqs\s*-\s*[67]\b|8-\s*physiology\s*mcq\s*of\s*cardio|anatomy\s*cvs\s*mcqs\s*-\s*14\b)",
     re.IGNORECASE,
 )
 
@@ -167,14 +188,79 @@ def summarize_sources(sources: list[str], max_items: int = 3) -> str:
     return ", ".join(top)
 
 
-def fetch_existing_question_ids(catalogue: dict, cache_dir: Path) -> dict[tuple[str, str], set[str]]:
-    """Fetch existing published R2 question IDs per destination ('lessons'|'modules', id)."""
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    url_ids: dict[str, set[str]] = {}
+def norm_alpha(text: str) -> str:
+    s = unicodedata.normalize("NFKC", text or "").casefold()
+    s = re.sub(r"[^a-z0-9\s]", " ", s)
+    return " ".join(s.split())
 
-    def get_ids(url: str) -> set[str]:
-        if url in url_ids:
-            return url_ids[url]
+
+def norm_loose_stem(text: str) -> str:
+    s = norm_alpha(text)
+    s = re.sub(r"\b(the|a|an|is|are|was|were|of|in|to|by|for|on|at|with|following|which|that|this|all|about|concerning|regarding)\b", " ", s)
+    return " ".join(s.split())
+
+
+def question_signature(q: dict) -> tuple[str, str, str, tuple[str, ...]]:
+    """Return (strict_alpha_stem, loose_stem, strict_alpha_answer, sorted_alpha_choices)."""
+    choices = q.get("choices") or []
+    ans_idx = q.get("answer", 0)
+    ans_text = choices[ans_idx].get("text", "") if isinstance(ans_idx, int) and 0 <= ans_idx < len(choices) else ""
+    s_stem = norm_alpha(q.get("text", ""))
+    l_stem = norm_loose_stem(q.get("text", ""))
+    s_ans = norm_alpha(ans_text)
+    s_choices = tuple(sorted(norm_alpha(c.get("text", "")) for c in choices))
+    return s_stem, l_stem, s_ans, s_choices
+
+
+def is_near_duplicate(sig_a: tuple[str, str, str, tuple[str, ...]], sig_b: tuple[str, str, str, tuple[str, ...]]) -> bool:
+    """Detect punctuation, article, phrasing, and choice-set duplicates (same question asked twice)."""
+    s1, l1, a1, c1 = sig_a
+    s2, l2, a2, c2 = sig_b
+    if not s1 or not s2:
+        return False
+    # 1. Identical alphanumeric stem + same/overlapping answer
+    if s1 == s2 and a1 and a2:
+        if a1 == a2 or (min(len(a1), len(a2)) >= 3 and (a1 in a2 or a2 in a1)) or SequenceMatcher(None, a1, a2).ratio() >= 0.78:
+            return True
+    # 2. High loose-stem similarity (sequential OR reordered token-set Jaccard) + same/overlapping answer
+    if l1 and l2 and a1 and a2:
+        ans_match = (
+            a1 == a2
+            or (min(len(a1), len(a2)) >= 3 and (a1 in a2 or a2 in a1))
+            or SequenceMatcher(None, a1, a2).ratio() >= 0.78
+        )
+        if ans_match:
+            if l1 == l2 or (
+                abs(len(l1) - len(l2)) <= max(18, int(max(len(l1), len(l2)) * 0.35))
+                and SequenceMatcher(None, l1, l2).ratio() >= 0.85
+            ):
+                return True
+            t1 = {w.rstrip("s") for w in l1.split() if len(w) > 1}
+            t2 = {w.rstrip("s") for w in l2.split() if len(w) > 1}
+            if t1 and t2 and min(len(t1), len(t2)) >= 3:
+                inter = len(t1 & t2)
+                union = len(t1 | t2)
+                if union and (inter / union) >= 0.72:
+                    return True
+    # 3. Identical sorted choice texts + strongly similar stem (catches reordered stems with identical options)
+    if c1 and c1 == c2 and SequenceMatcher(None, s1, s2).ratio() >= 0.72:
+        return True
+    return False
+
+
+def fetch_existing_question_data(
+    catalogue: dict,
+    cache_dir: Path,
+    skip_bank_ids: set[str] | None = None,
+) -> tuple[dict[tuple[str, str], set[str]], dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]]]:
+    """Fetch existing published R2 question IDs and near-duplicate signatures per destination."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    skip = skip_bank_ids or set()
+    url_cache: dict[str, tuple[set[str], list[tuple[str, str, str, tuple[str, ...]]]]] = {}
+
+    def get_bank_data(url: str) -> tuple[set[str], list[tuple[str, str, str, tuple[str, ...]]]]:
+        if url in url_cache:
+            return url_cache[url]
         key = hashlib.sha256(url.encode()).hexdigest()[:16]
         cpath = cache_dir / f"{key}.json"
         if cpath.is_file():
@@ -187,26 +273,41 @@ def fetch_existing_question_ids(catalogue: dict, cache_dir: Path) -> dict[tuple[
                 cpath.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             except Exception:
                 data = []
-        ids = {q["id"] for q in data if isinstance(q, dict) and q.get("id")}
-        url_ids[url] = ids
-        return ids
+        ids: set[str] = set()
+        sigs: list[tuple[str, str, str, tuple[str, ...]]] = []
+        for q in data:
+            if isinstance(q, dict) and q.get("id"):
+                ids.add(q["id"])
+                if q.get("text") and q.get("choices"):
+                    sigs.append(question_signature(q))
+        url_cache[url] = (ids, sigs)
+        return ids, sigs
 
     dest_ids: dict[tuple[str, str], set[str]] = defaultdict(set)
+    dest_sigs: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = defaultdict(list)
     for mod in catalogue["modules"]:
         for b in (mod.get("questionBanks") or []):
-            if b.get("url"):
-                dest_ids[("modules", mod["id"])].update(get_ids(b["url"]))
+            if b.get("url") and b.get("id") not in skip:
+                ids, sigs = get_bank_data(b["url"])
+                dest_ids[("modules", mod["id"])].update(ids)
+                dest_sigs[("modules", mod["id"])].extend(sigs)
     for les in catalogue["lessons"]:
         if les.get("active", True) is False:
             continue
         for b in (les.get("questionBanks") or []):
-            if b.get("url"):
-                dest_ids[("lessons", les["id"])].update(get_ids(b["url"]))
-    return dest_ids
+            if b.get("url") and b.get("id") not in skip:
+                ids, sigs = get_bank_data(b["url"])
+                dest_ids[("lessons", les["id"])].update(ids)
+                dest_sigs[("lessons", les["id"])].extend(sigs)
+    return dest_ids, dest_sigs
 
 
-def resolve_deduplicated_pool(questions: list[dict], existing_ids: set[str]) -> tuple[list[dict], int, int]:
-    """Deduplicate questions by canonical ID, resolve answer conflicts by majority, skip existing."""
+def resolve_deduplicated_pool(
+    questions: list[dict],
+    existing_ids: set[str],
+    existing_sigs: list[tuple[str, str, str, tuple[str, ...]]] | None = None,
+) -> tuple[list[dict], int, int]:
+    """Deduplicate questions by canonical ID and near-duplicate signature, resolve answer conflicts, skip existing."""
     grouped: dict[str, list[tuple[dict, str]]] = defaultdict(list)
     for q in questions:
         qid, _, ans_key = question_identity(q)
@@ -214,7 +315,7 @@ def resolve_deduplicated_pool(questions: list[dict], existing_ids: set[str]) -> 
             continue
         grouped[qid].append((q, ans_key))
 
-    final = []
+    pre_final = []
     conflicts_dropped = 0
     dups_merged = 0
 
@@ -249,7 +350,19 @@ def resolve_deduplicated_pool(questions: list[dict], existing_ids: set[str]) -> 
         chosen["source"] = clean_source_label(chosen.get("source", ""))
         chosen.pop("meta", None)
         chosen.pop("method", None)
-        final.append(chosen)
+        pre_final.append(chosen)
+
+    # Prefer richer questions (with explanation and clean full wording) when merging near-duplicates
+    pre_final.sort(key=lambda x: (bool(x.get("explanation")), len(x.get("text", ""))), reverse=True)
+    seen_sigs: list[tuple[str, str, str, tuple[str, ...]]] = list(existing_sigs or [])
+    final = []
+    for q in pre_final:
+        sig = question_signature(q)
+        if any(is_near_duplicate(sig, prev) for prev in seen_sigs):
+            dups_merged += 1
+            continue
+        seen_sigs.append(sig)
+        final.append(q)
 
     return final, dups_merged, conflicts_dropped
 
@@ -259,17 +372,26 @@ def main() -> None:
     parser.add_argument("--harvest-dir", type=Path, default=ROOT / "tmp" / "question-harvest")
     parser.add_argument("--min-lesson-q", type=int, default=1)
     parser.add_argument("--min-module-q", type=int, default=8)
+    parser.add_argument("--only-module", default="", help="Optional: export banks only for one moduleId (e.g. year2-cvs)")
+    parser.add_argument(
+        "--replace-bank-ids",
+        nargs="*",
+        default=[],
+        help="Bank IDs being regenerated/replaced (excluded from existing-bank deduplication)",
+    )
     args = parser.parse_args()
 
     catalogue = json.loads((args.harvest_dir / "catalogue.json").read_text(encoding="utf-8"))
     modules_by_id = {m["id"]: m for m in catalogue["modules"]}
     active_lessons = {l["id"]: l for l in catalogue["lessons"] if l.get("active", True) is not False}
+    replace_set = set(args.replace_bank_ids or [])
     existing_mod_bank_ids = {
         (m["id"], b["id"]) for m in catalogue["modules"] for b in (m.get("questionBanks") or [])
+        if b["id"] not in replace_set
     }
 
-    existing_ids = fetch_existing_question_ids(catalogue, args.harvest_dir / "existing_r2_cache")
-    print(f"Loaded existing published question IDs across {len(existing_ids)} destinations.", flush=True)
+    existing_ids, existing_sigs = fetch_existing_question_data(catalogue, args.harvest_dir / "existing_r2_cache", skip_bank_ids=replace_set)
+    print(f"Loaded existing published question IDs & signatures across {len(existing_ids)} destinations.", flush=True)
 
     raw_path = args.harvest_dir / "raw_questions.jsonl"
     raw_items = [json.loads(line) for line in raw_path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -287,6 +409,22 @@ def main() -> None:
         meta = item.get("meta") or {}
         origin = meta.get("origin", "")
         is_open = origin in ("open_medqa", "open_medmcqa")
+        raw_title_check = f"{meta.get('title', '')} {item.get('source', '')}"
+        if BLACKLISTED_SOURCE_RE.search(raw_title_check):
+            stats["blacklisted_source"] += 1
+            continue
+        # Skip verified individual source-PDF key typos or missing-figure stems caught during medical audit
+        stem_low = item.get("text", "").lower()
+        ans_low = item["choices"][item["answer"]].get("text", "").lower()
+        if (
+            ("fibrous pericardium is supplied by" in stem_low and "coronary" in ans_low)
+            or ("affected in acute rheumatic fever" in stem_low and "myocardium only" in ans_low)
+            or ("total peripheral resistance decreases" in stem_low and "baroreceptors inhibition" in ans_low)
+            or ("decrease during prolonged standing" in stem_low and "capillary permeability" in ans_low)
+            or ("cardiac output of this ventricle" in stem_low)
+        ):
+            stats["verified_source_typo_skipped"] += 1
+            continue
         title_ctx = " ".join(
             str(x) for x in [
                 meta.get("title", ""),
@@ -316,6 +454,17 @@ def main() -> None:
         if not mod or mod not in modules_by_id:
             stats["unclassified_module"] += 1
             continue
+        if args.only_module and mod != args.only_module:
+            continue
+
+        # Fallback for dedicated single-lesson Ain Shams lecture MCQ PDFs when stem is generic
+        if not lid and not is_open:
+            raw_title = meta.get("title") or ""
+            for fpat, flid in FILE_LESSON_FALLBACKS:
+                if fpat.search(raw_title) and flid in active_lessons and active_lessons[flid]["moduleId"] == mod:
+                    lid = flid
+                    subj = active_lessons[flid]["subject"]
+                    break
 
         clean_subj = normalize_subject(subj, mod) or "General"
 
@@ -383,10 +532,13 @@ def main() -> None:
     banks: list[dict] = []
     total_conflicts = 0
     total_dups = 0
-    # Track IDs used per destination across multiple banks emitted in the SAME batch so publish-question-banks.py never sees cross-bank duplicates!
+    # Track IDs & signatures used per destination across multiple banks emitted in the SAME batch so zero exact or near duplicates appear!
     dest_used_ids: dict[tuple[str, str], set[str]] = defaultdict(set)
+    dest_used_sigs: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = defaultdict(list)
     for dest, ids in existing_ids.items():
         dest_used_ids[dest].update(ids)
+    for dest, sigs in existing_sigs.items():
+        dest_used_sigs[dest].extend(sigs)
 
     # 1A. Lesson-level ASU & Egyptian University/Teacher banks FIRST (highest priority!)
     for lid in sorted(set(lesson_local_buckets) | set(lesson_open_buckets)):
@@ -395,12 +547,13 @@ def main() -> None:
         dest = ("lessons", lid)
 
         if lid in lesson_local_buckets:
-            deduped, dups, confs = resolve_deduplicated_pool(lesson_local_buckets[lid], dest_used_ids[dest])
+            deduped, dups, confs = resolve_deduplicated_pool(lesson_local_buckets[lid], dest_used_ids[dest], dest_used_sigs[dest])
             total_dups += dups
             total_conflicts += confs
             if len(deduped) >= args.min_lesson_q:
                 for q in deduped:
                     dest_used_ids[dest].add(question_identity(q)[0])
+                    dest_used_sigs[dest].append(question_signature(q))
                 banks.append({
                     "moduleId": mod_id,
                     "lessonId": lid,
@@ -411,12 +564,13 @@ def main() -> None:
                 })
 
         if lid in lesson_open_buckets:
-            deduped, dups, confs = resolve_deduplicated_pool(lesson_open_buckets[lid], dest_used_ids[dest])
+            deduped, dups, confs = resolve_deduplicated_pool(lesson_open_buckets[lid], dest_used_ids[dest], dest_used_sigs[dest])
             total_dups += dups
             total_conflicts += confs
             if len(deduped) >= args.min_lesson_q:
                 for q in deduped:
                     dest_used_ids[dest].add(question_identity(q)[0])
+                    dest_used_sigs[dest].append(question_signature(q))
                 banks.append({
                     "moduleId": mod_id,
                     "lessonId": lid,
@@ -430,7 +584,7 @@ def main() -> None:
     used_mod_bank_ids: set[tuple[str, str]] = set(existing_mod_bank_ids)
     for (mod_id, subj, teacher_name), qlist in sorted(teacher_mod_buckets.items(), key=lambda x: -len(x[1])):
         dest = ("modules", mod_id)
-        deduped, dups, confs = resolve_deduplicated_pool(qlist, dest_used_ids[dest])
+        deduped, dups, confs = resolve_deduplicated_pool(qlist, dest_used_ids[dest], dest_used_sigs[dest])
         total_dups += dups
         total_conflicts += confs
         if len(deduped) < 10:
@@ -441,6 +595,7 @@ def main() -> None:
         used_mod_bank_ids.add((mod_id, bid))
         for q in deduped:
             dest_used_ids[dest].add(question_identity(q)[0])
+            dest_used_sigs[dest].append(question_signature(q))
         banks.append({
             "moduleId": mod_id,
             "id": bid,
@@ -454,7 +609,7 @@ def main() -> None:
     # 3. Module-level Past Papers (assessment-*)
     for (mod_id, paper_name), qlist in sorted(past_paper_buckets.items(), key=lambda x: -len(x[1])):
         dest = ("modules", mod_id)
-        deduped, dups, confs = resolve_deduplicated_pool(qlist, dest_used_ids[dest])
+        deduped, dups, confs = resolve_deduplicated_pool(qlist, dest_used_ids[dest], dest_used_sigs[dest])
         total_dups += dups
         total_conflicts += confs
         if len(deduped) < 10:
@@ -465,6 +620,7 @@ def main() -> None:
         used_mod_bank_ids.add((mod_id, bid))
         for q in deduped:
             dest_used_ids[dest].add(question_identity(q)[0])
+            dest_used_sigs[dest].append(question_signature(q))
         banks.append({
             "moduleId": mod_id,
             "id": bid,
@@ -476,7 +632,7 @@ def main() -> None:
     # 4. Module-level Subject Banks (especially Year 1 modules without lesson pages + remaining unmapped subject MCQs)
     for (mod_id, subj), qlist in sorted(module_subject_buckets.items()):
         dest = ("modules", mod_id)
-        deduped, dups, confs = resolve_deduplicated_pool(qlist, dest_used_ids[dest])
+        deduped, dups, confs = resolve_deduplicated_pool(qlist, dest_used_ids[dest], dest_used_sigs[dest])
         total_dups += dups
         total_conflicts += confs
         if len(deduped) < args.min_module_q:
@@ -487,6 +643,7 @@ def main() -> None:
         used_mod_bank_ids.add((mod_id, bid))
         for q in deduped:
             dest_used_ids[dest].add(question_identity(q)[0])
+            dest_used_sigs[dest].append(question_signature(q))
         mod_title = modules_by_id[mod_id].get("title", mod_id)
         banks.append({
             "moduleId": mod_id,

@@ -28,11 +28,15 @@ logging.getLogger("pypdf").setLevel(logging.ERROR)
 
 # Reject questions that depend on an unextracted image/figure/slide
 IMAGE_DEPENDENCY_RE = re.compile(
-    r"\b(shown\s+in\s+(?:the\s+)?(?:figure|image|picture|diagram|graph|curve|ecg|x-?ray|ct|slide|photo|below|above)|"
-    r"(?:this|the\s+following|the\s+above|the\s+accompanying)\s+(?:figure|image|picture|diagram|graph|ecg|x-?ray|micrograph|histological\s+section|slide|photo|radiograph)|"
+    r"\b(shown\s+(?:in\s+(?:the\s+)?(?:figure|image|picture|diagram|graph|curve|ecg|x-?ray|ct|slide|photo)|below|above)|"
+    r"depicted\s+(?:in\s+(?:the\s+)?(?:figure|image|diagram|graph)|below|above)|"
+    r"figure\s+was\s+not\s+provided|"
+    r"(?:this|the\s+following|the\s+above|the\s+accompanying)\s+(?:figure|image|picture|diagram|graph|ecg|tracing|x-?ray|micrograph|histological\s+section|slide|photo|radiograph)|"
     r"(?:arrow|arrows|letter\s+[a-e]|asterisk|star|label)\s+(?:points?\s+to|indicates?|shows?|marks?)|"
     r"labeled\s+(?:structure|area|region|part)|"
     r"in\s+the\s+(?:diagram|figure|picture|graph|ecg|tracing)\s+(?:below|above|shown)|"
+    r"ecg\s+(?:was\s+done|shows\s+the\s+following|tracing\s+below|strip\s+below)|"
+    r"pressure.?volume\s+loop\s+is\s+shown|"
     r"identify\s+the\s+(?:structure|labeled|pointed|marked|shown))\b",
     re.IGNORECASE,
 )
@@ -67,7 +71,7 @@ ANS_PAIR_SPACE_RE = re.compile(
     r"(?:^|\s)(\d{1,4})\s+([A-Fa-f])(?=$|\s)"
 )
 INLINE_ANS_RE = re.compile(
-    r"^(?:correct\s+)?(?:ans(?:wer)?|key|sol(?:ution)?|الاجابة|الإجابة)\s*[:=\-\.]\s*\(?([A-Fa-f])\)?(?:\b.*)?$",
+    r"^\(?\s*(?:(?:correct\s+)?(?:ans(?:wer)?|key|sol(?:ution)?|الاجابة|الإجابة)|correct|except)\s*[:=\-\./]\s*\(?([A-Fa-f])\)?\s*\)?(?:\b.*)?$",
     re.IGNORECASE,
 )
 MOODLE_ANS_RE = re.compile(
@@ -116,6 +120,14 @@ def is_clean_text(text: str) -> bool:
         return False
     # Reject PDFs with missing word spaces (e.g. "Whichofthefollowingdrugsis...")
     if re.search(r"[A-Za-z]{28,}", text):
+        return False
+    # Reject garbled OCR symbols inside words (e.g. "c~:~:~:ctic", "8e ta-ke1oacy!resi<lue")
+    if text.count("~") >= 2 or re.search(r"[A-Za-z][~!<>][A-Za-z]", text):
+        return False
+    if re.search(r"\b[A-Za-z]{2,}1[a-z]{3,}\b", text):
+        return False
+    # Reject common OCR-corrupted medical terms from scanned datasets (e.g. dropped "rt" ligature in MedMCQA)
+    if re.search(r"\b(aerioles?|aery|paicipating|reisistance|opeaning|hea|pa|pas|poal)\b", text, re.I):
         return False
     # Reject high ratio of non-printable or bizarre symbol characters
     alnum = sum(c.isalnum() for c in text)
@@ -308,46 +320,81 @@ def parse_answer_key_only_pdf(pdf_path: Path) -> dict[int, str]:
 
 
 def _parse_moodle_attempt_review(full_text: str) -> list[dict]:
-    """Parse Moodle / ASU2Learn Attempt Review PDFs (100% explicit ground-truth keys)."""
-    if "The correct answer is:" not in full_text:
+    """Parse Moodle / ASU2Learn Attempt Review PDFs (100% explicit ground-truth keys).
+
+    Handles both single-line 'Question 1' headers and ASU2Learn's split layout where
+    'QUESTION / Not answered / Marked out of 1.00' appears before a standalone number line.
+    """
+    if not re.search(r"The\s+correct\s+answer\s+is\s*:", full_text, re.I):
         return []
-    blocks = re.split(r"(?m)^Question\s+(\d+)\b", full_text)
-    if len(blocks) < 3:
+
+    noise_re = re.compile(
+        r"^(?:QUESTION(?:\s+\d+)?|Correct|Incorrect|Not\s+answered|Complete|"
+        r"Mark(?:ed)?\s+[\d\.]*\s*out\s+of\b.*|Flag\s+question|Select\s+one:?|"
+        r"Your\s+answer\s+is.*|Feedback|Started\s+on.*|State|Completed\s+on.*|"
+        r"Time\s+taken.*|Grade.*|Finish\s+review.*|Page\s*\d+.*|\d{1,3})$",
+        re.I,
+    )
+
+    # Split into chunks ending at each "The correct answer is: ..."
+    matches = list(re.finditer(r"The\s+correct\s+answer\s+is\s*:\s*([^\n]+)", full_text, re.I))
+    if not matches:
         return []
+
     questions = []
-    for i in range(1, len(blocks) - 1, 2):
-        qnum = int(blocks[i])
-        body = blocks[i + 1]
-        m_ans = re.search(r"The\s+correct\s+answer\s+is\s*:\s*(.+?)(?:\n\s*(?:Question\s+\d+|Finish\s+review|Marked\s+out|$))", body, re.S | re.I)
-        if not m_ans:
+    prev_end = 0
+    for idx_m, m in enumerate(matches, 1):
+        chunk = full_text[prev_end : m.start()]
+        # Capture continuation of correct answer if it wrapped to next line before next QUESTION/number
+        after_end = m.end()
+        correct_raw = clean_text(m.group(1))
+        next_start = matches[idx_m].start() if idx_m < len(matches) else len(full_text)
+        trailing_lines = full_text[after_end:next_start].splitlines()
+        extra_ans = []
+        consumed_chars = 0
+        for tl in trailing_lines[:2]:
+            tc = clean_text(tl)
+            if not tc:
+                consumed_chars += len(tl) + 1
+                continue
+            if noise_re.match(tc) or Q_START_RE.match(tc) or OPT_START_RE.match(tc) or len(tc) > 90:
+                break
+            # Only append short continuation fragment if it looks like end of the answer line
+            if len(correct_raw) < 90 and not tc.endswith("?"):
+                extra_ans.append(tc)
+                consumed_chars += len(tl) + 1
+            else:
+                break
+        prev_end = after_end + consumed_chars
+        correct_text = clean_text(" ".join([correct_raw, *extra_ans]))
+
+        raw_lines = [clean_text(l) for l in chunk.splitlines()]
+        lines = [l for l in raw_lines if l and not noise_re.match(l)]
+        if len(lines) < 3:
             continue
-        correct_text = clean_text(m_ans.group(1)).strip()
-        # Strip Moodle header metadata lines
-        lines = [clean_text(l) for l in body[:m_ans.start()].splitlines()]
-        lines = [
-            l for l in lines
-            if l and not re.match(
-                r"^(?:Correct|Incorrect|Not\s+answered|Complete|Mark\s+[\d\.]+\s+out\s+of|Flag\s+question|Select\s+one:?|Your\s+answer\s+is|Feedback|Started\s+on|State|Completed\s+on|Time\s+taken|Grade)\b",
-                l,
-                re.I,
-            )
-        ]
-        # Find options (either a. / b. / c. / d. or bullet lines)
-        stem_lines = []
+
+        # Parse options from the bottom up / sequentially; if earlier junk preceded the stem, keep only the final stem + options
+        stem_lines: list[str] = []
         opts: list[tuple[str, str]] = []
         for line in lines:
             m_opt = OPT_START_RE.match(line)
             if m_opt:
                 letter = (m_opt.group(1) or m_opt.group(2)).lower()
-                opts.append((letter, m_opt.group(4).strip()))
+                otext = m_opt.group(4).strip()
+                # Strip Moodle Webdings checkbox artifact decoded as leading 'G' before capitalized option text
+                otext = re.sub(r"^G(?:\s+|(?=[A-Z]))", "", otext).strip()
+                opts.append((letter, otext))
             elif opts:
                 opts[-1] = (opts[-1][0], (opts[-1][1] + " " + line).strip())
             else:
                 stem_lines.append(line)
+
         stem = clean_text(" ".join(stem_lines))
-        if len(opts) < 2 or not stem:
+        # Strip leading stray question number if present
+        stem = re.sub(r"^(?:Q\.?\s*)?\d{1,3}\s*[\.\)\-:]\s*", "", stem).strip()
+        if len(opts) < 2 or len(stem) < 12:
             continue
-        # Match correct_text to one of the choices
+
         ans_idx = None
         norm_corr = re.sub(r"^[a-f][\)\.\-:]\s*", "", correct_text, flags=re.I).casefold().strip()
         for idx, (letter, otext) in enumerate(opts):
@@ -356,12 +403,13 @@ def _parse_moodle_attempt_review(full_text: str) -> list[dict]:
                 break
         if ans_idx is None:
             for idx, (_, otext) in enumerate(opts):
-                if norm_corr and (norm_corr in otext.casefold() or otext.casefold() in norm_corr):
+                oc = otext.casefold().strip()
+                if norm_corr and len(norm_corr) >= 3 and (norm_corr in oc or oc in norm_corr):
                     ans_idx = idx
                     break
         if ans_idx is not None:
             questions.append({
-                "number": qnum,
+                "number": idx_m,
                 "text": stem,
                 "choices": [{"text": otext} for _, otext in opts],
                 "answer": ans_idx,
@@ -397,12 +445,31 @@ def extract_mcqs_from_pdf(
     current_key_start = -1
 
     for pg in pages_data:
-        for raw_line in pg["plain"].splitlines():
+        pg_raw_lines = pg["plain"].splitlines()
+        li = 0
+        while li < len(pg_raw_lines):
+            raw_line = pg_raw_lines[li]
+            li += 1
             # Split multi-column options like "A. foo      B. bar" BEFORE collapsing whitespace!
             pre_line = raw_line.translate(LIGATURES)
             pre_clean = clean_text(pre_line)
             if not pre_clean or NOISE_LINE_RE.match(pre_clean):
                 continue
+            # Detect two-row horizontal answer-key table: "1 2 3 4 5" followed by "b a d b a"
+            num_tokens = re.findall(r"^\d{1,4}$", pre_clean)
+            if not num_tokens and re.fullmatch(r"(?:\d{1,4}\s+){2,}\d{1,4}", pre_clean):
+                nums = [int(x) for x in pre_clean.split()]
+                if li < len(pg_raw_lines):
+                    nxt_clean = clean_text(pg_raw_lines[li].translate(LIGATURES))
+                    if re.fullmatch(r"(?:[A-Fa-f]\s+){2,}[A-Fa-f]", nxt_clean):
+                        lets = [x.lower() for x in nxt_clean.split()]
+                        if len(nums) == len(lets):
+                            if not current_key_block:
+                                current_key_start = len(raw_lines)
+                            for qn, ch in zip(nums, lets):
+                                current_key_block[qn] = ch
+                            li += 1
+                            continue
             # Check if this line is an answer-key table line
             ak_pairs = is_answer_key_line(pre_clean)
             if ak_pairs:
@@ -416,10 +483,12 @@ def extract_mcqs_from_pdf(
                     key_blocks.append((current_key_start, current_key_block))
                 current_key_block = {}
 
+            # Strip inline page footers like "Page | 12 CVS Questions- 1"
+            pre_line = re.sub(r"\s*Page\s*\|\s*\d+.*$", "", pre_line, flags=re.I)
             parts = INLINE_OPT_SPLIT_RE.split(pre_line.strip())
             for raw_part in parts:
                 part = clean_text(raw_part)
-                if not part:
+                if not part or NOISE_LINE_RE.match(part):
                     continue
                 # Fix PDFs where a bolded option prefix like "c)" is emitted at the end of the line
                 m_trail = re.match(r"^(.+?)\s+([a-fA-F][\)\.])$", part)
@@ -452,11 +521,16 @@ def extract_mcqs_from_pdf(
         cur = None
 
     for line_idx, (pno, line) in enumerate(raw_lines):
-        # Inline answer line for current question
+        # Inline answer line for current question (including standalone single-letter lines like 'B' after options)
         m_in = INLINE_ANS_RE.match(line)
         if m_in and cur is not None:
             cur["inline_answer"] = m_in.group(1).lower()
             continue
+        if cur is not None and len(cur["options"]) >= 2 and not cur.get("inline_answer"):
+            m_bare_ans = re.fullmatch(r"\(?([A-Ea-e])\)?\.?", line)
+            if m_bare_ans and m_bare_ans.group(1).lower() in [o["letter"] for o in cur["options"]]:
+                cur["inline_answer"] = m_bare_ans.group(1).lower()
+                continue
 
         # Explanation line after inline answer
         m_exp = re.match(r"^(?:explanation|rationale|comment|note)\s*[:\-]\s*(.+)$", line, re.I)
@@ -730,9 +804,19 @@ def _finalize_questions(
         seen_norm = set()
         for ch in item["choices"]:
             ctext = clean_text(ch.get("text", ""))
-            # Strip stray leading option labels and leaked inline answer suffixes
+            # Strip stray leading option labels, leaked inline answer suffixes, and page footers
             ctext = re.sub(r"^[A-Fa-f][\)\.\-:]\s+", "", ctext).strip()
+            ctext = re.sub(r"\s*Page\s*\|\s*\d+.*$", "", ctext, flags=re.I).strip()
+            ctext = re.sub(r"\s*CVS\s+Questions\s*-\s*\d+.*$", "", ctext, flags=re.I).strip()
+            ctext = re.sub(r"\s*\(MCQ\)\s*Sample\s*20\d{2}.*$", "", ctext, flags=re.I).strip()
+            ctext = re.sub(r"\s*Cardiovascular\s+system\s+Anatomy.*$", "", ctext, flags=re.I).strip()
+            ctext = re.sub(r"\s*\[\d{1,2}\]\s*$", "", ctext).strip()
+            ctext = re.sub(r"\s+\d{1,2}(?:\s+\d{1,2})?(?:\s+CVS)?$", "", ctext).strip() if re.search(r"[a-z\.]$", re.sub(r"\s+\d{1,2}(?:\s+\d{1,2})?(?:\s+CVS)?$", "", ctext)) and not re.search(r"(?:phase|type|class|grade|stage|lead|factor|complex|vitamin|b|s|t|c|l|v|p|r|ii|iii|iv|level|day|week|month|year|hour|min|age|number|ratio|score|of|to|is|at|in|by|per|than|about|around)\s+\d{1,2}$", ctext, re.I) else ctext
             ctext = re.sub(r"\s*(?:The\s+correct\s+answer\s+is|Correct\s+answer\s*:|Ans(?:wer)?\s*:).*$", "", ctext, flags=re.I).strip()
+            # Reject unsplit multi-option strings (e.g. "liver b) bone marrow")
+            if re.search(r"\s+[b-e]\)\s+\S", ctext, re.I):
+                valid_choices = False
+                break
             if not ctext or not is_clean_text(ctext) or len(ctext) > 400:
                 valid_choices = False
                 break
@@ -745,6 +829,10 @@ def _finalize_questions(
 
         if not valid_choices or len(choices) < 2 or len(choices) > 6:
             skipped_dirty += 1
+            continue
+        # Reject diagram-letter-only choices (e.g. ['A-B', 'B-C', 'C-D', 'D-A'] or ['Point I', 'Point II']) that depend on an unextracted figure
+        if all(re.fullmatch(r"(?:Point\s+[IVX0-9]+|[A-Za-z](?:[\s\-–/]+[A-Za-z])?)", c["text"], re.I) for c in choices):
+            skipped_image += 1
             continue
         ans = item["answer"]
         if not isinstance(ans, int) or not (0 <= ans < len(choices)):

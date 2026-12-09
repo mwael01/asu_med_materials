@@ -19,7 +19,7 @@ MODULE_PATTERNS: dict[str, list[str]] = {
         r"\b(alveol|surfactant|pneumocyte|spirometr|tidal\s+volume|vital\s+capacity|residual\s+volume|functional\s+residual|fev1|fvc|dead\s+space|ventilation.?perfusion|v/q\s+ratio|bohr\s+effect|haldane\s+effect|oxyhemoglobin|carbon\s+dioxide\s+transport|hypoxia|cyanosis|chemoreceptor|carotid\s+body|hering.?breuer|pneumotaxic|apneustic|bohr|asthma|salbutamol|albuterol|ipratropium|tiotropium|montelukast|zafirlukast|theophylline|aminophylline|cromolyn|nedocromil|omalizumab|budesonide|fluticasone|beclomethasone|dextromethorphan|codeine|bromhexine|ambroxol|acetylcysteine|antitussive|expectorant|mucolytic|isoniazid|rifampin|rifampicin|pyrazinamide|ethambutol|streptomycin|tuberculosis|mycobacterium|ghon|caseous|copd|emphysema|chronic\s+bronchitis|bronchiectasis|pneumoconiosis|silicosis|asbestosis|sarcoidosis|idiopathic\s+pulmonary\s+fibrosis|atelectasis|ards|hyaline\s+membrane|pneumothorax|pleural\s+effusion|mesothelioma|bronchogenic|small\s+cell\s+carcinoma|squamous\s+cell.*lung|pneumonia|streptococcus\s+pneumoniae|legionella|mycoplasma\s+pneumoniae|chlamydophila|bordetella\s+pertussis|whooping\s+cough|corynebacterium\s+diphtheriae|paragonimus|loeffler|house\s+dust\s+mite|larynx|vocal\s+cord|cricoid|arytenoid|thyroid\s+cartilage|epiglottis|trachea|bronchus|bronchiol|clara\s+cell|club\s+cell|paranasal\s+sinus|nasal\s+cavity|nasal\s+septum|concha|meatus|olfactory\s+epith|diaphragm|phrenic\s+nerve|intercostal|thoracic\s+wall|mediastinum|pleura|lung\s+fissure|hilum\s+of\s+the\s+lung|krebs\s+cycle|citric\s+acid\s+cycle|tca\s+cycle|electron\s+transport\s+chain|oxidative\s+phosphorylation|cytochrome|atp\s+synthase|uncoupler|phospholipid|dipalmitoyl|lecithin|sphingomyelin|malate.?aspartate|glycerol.?phosphate\s+shuttle)\b",
     ],
     "year2-cvs": [
-        r"\b(cardiac\s+cycle|cardiac\s+output|stroke\s+volume|preload|afterload|frank.?starling|ejection\s+fraction|isovolumetric|heart\s+sound|s1|s2|s3|s4|murmur|ecg|ekg|p\s+wave|qrs|t\s+wave|pr\s+interval|qt\s+interval|st\s+segment|sa\s+node|av\s+node|purkinje|bundle\s+of\s+his|pacemaker\s+potential|funny\s+current|plateau\s+phase|baroreceptor|carotid\s+sinus|aortic\s+arch|arterial\s+blood\s+pressure|mean\s+arterial|pulse\s+pressure|windkessel|poiseuille|starling\s+forces|capillary\s+filtration|venous\s+return|central\s+venous|jugular\s+venous|coronary\s+circulation|coronary\s+artery|coronary\s+sinus|myocardial\s+infarction|angina|ischemic\s+heart|atherosclerosis|foam\s+cell|fatty\s+streak|aneurysm|aortic\s+dissection|vasculitis|takayasu|kawasaki|polyarteritis\s+nodosa|giant\s+cell\s+arteritis|rheumatic\s+fever|aschoff|anitschkow|jones\s+criteria|infective\s+endocarditis|vegetation|libman.?sacks|pericarditis|cardiac\s+tamponade|cardiomyopathy|myocarditis|arrhythmia|atrial\s+fibrillation|ventricular\s+tachycardia|torsades|wolff.?parkinson|digoxin|dobutamine|milrinone|amiodarone|lidocaine|quinidine|procainamide|flecainide|propafenone|verapamil|diltiazem|adenosine|nifedipine|amlodipine|captopril|enalapril|lisinopril|losartan|valsartan|propranolol|metoprolol|atenolol|carvedilol|labetalol|prazosin|hydralazine|nitroprusside|nitroglycerin|isosorbide|furosemide|hydrochlorothiazide|spironolactone|acetazolamide|mannitol|amiloride|statin|atorvastatin|simvastatin|ezetimibe|cholestyramine|niacin|fenofibrate|gemfibrozil|pcsk9|ldl|hdl|vldl|chylomicron|apoprotein|apo\s*b|cholesterol\s+synth|hmg.?coa|fatty\s+acid\s+synth|acetyl.?coa\s+carboxylase|pericardium|epicardium|myocardium|endocardium|intercalated\s+disc|tunica\s+intima|tunica\s+media|tunica\s+adventitia|vasa\s+vasorum|foramen\s+ovale|ductus\s+arteriosus|ductus\s+venosus|truncus\s+arteriosus|bulbus\s+cordis|sinus\s+venosus|aortic\s+arches|fetal\s+circulation|tetralogy\s+of\s+fallot|brachial\s+artery|femoral\s+artery|popliteal|carotid\s+artery|subclavian|azygos|thoracic\s+aorta|great\s+saphenous|cardiogenic\s+shock|hypovolemic\s+shock)\b",
+        r"\b(cardiac\s+cycle|cardiac\s+output|cardiac\s+reserve|stroke\s+volume|preload|afterload|frank.?starling|ejection\s+fraction|isovolumetric|heart\s+sound|s1|s2|s3|s4|murmur|ecg|ekg|p\s+wave|qrs|t\s+wave|pr\s+interval|qt\s+interval|st\s+segment|sa\s+node|av\s+node|purkinje|bundle\s+of\s+his|pacemaker\s+potential|funny\s+current|plateau\s+phase|baroreceptor|carotid\s+sinus|aortic\s+arch|pharyngeal\s+arch\s+arter|arterial\s+blood\s+pressure|mean\s+arterial|pulse\s+pressure|windkessel|poiseuille|starling\s+forces|starling'?s?\s+law|capillary\s+(?:filtration|pressure|hydrostatic|oncotic|exchange|permeability)|net\s+filtration\s+pressure|precapillary\s+sphincter|interstitial\s+fluid|arteriolar|arteriole|vasomotor|cushing\s+reflex|cns\s+ischemic|vagal\s+tone|vagal\s+escape|bainbridge|bezold.?jarisch|marey'?s?\s+law|oculocardiac|active\s+hyperemia|reactive\s+hyperemia|myogenic\s+(?:theory|mechanism|response)|bayliss\s+effect|triple\s+response|endothelin|isotonic\s+exercise|isometric\s+exercise|during\s+exercise|in\s+exercise|venous\s+return|central\s+venous|jugular\s+venous|coronary\s+circulation|coronary\s+artery|coronary\s+sinus|myocardial\s+infarction|angina|ischemic\s+heart|atherosclerosis|foam\s+cell|fatty\s+streak|aneurysm|aortic\s+dissection|vasculitis|takayasu|kawasaki|polyarteritis\s+nodosa|giant\s+cell\s+arteritis|rheumatic\s+fever|aschoff|anitschkow|jones\s+criteria|infective\s+endocarditis|vegetation|libman.?sacks|pericarditis|cardiac\s+tamponade|cardiomyopathy|myocarditis|arrhythmia|atrial\s+fibrillation|ventricular\s+tachycardia|torsades|wolff.?parkinson|digoxin|dobutamine|milrinone|amiodarone|lidocaine|quinidine|procainamide|flecainide|propafenone|verapamil|diltiazem|adenosine|nifedipine|amlodipine|captopril|enalapril|lisinopril|losartan|valsartan|propranolol|metoprolol|atenolol|carvedilol|labetalol|prazosin|hydralazine|nitroprusside|nitroglycerin|isosorbide|furosemide|hydrochlorothiazide|spironolactone|acetazolamide|mannitol|amiloride|statin|atorvastatin|simvastatin|ezetimibe|cholestyramine|niacin|fenofibrate|gemfibrozil|pcsk9|ldl|hdl|vldl|chylomicron|apoprotein|apo\s*b|cholesterol\s+synth|hmg.?coa|fatty\s+acid\s+synth|acetyl.?coa\s+carboxylase|pericardium|epicardium|myocardium|endocardium|intercalated\s+disc|tunica\s+intima|tunica\s+media|tunica\s+adventitia|vasa\s+vasorum|foramen\s+ovale|ductus\s+arteriosus|ductus\s+venosus|truncus\s+arteriosus|bulbus\s+cordis|sinus\s+venosus|heart\s+tube|cardiac\s+jelly|endocardial\s+cushion|cardinal\s+vein|vitelline\s+(?:vein|artery)|umbilical\s+(?:vein|artery)|fetal\s+circulation|tetralogy\s+of\s+fallot|congenital\s+heart|eisenmenger|coarctation|hypertensive\s+heart|cor\s+pulmonale|deep\s+vein\s+thrombosis|varicose\s+vein|thrombophlebitis|brachial\s+artery|femoral\s+artery|popliteal|carotid\s+artery|subclavian|azygos|thoracic\s+aorta|great\s+saphenous|cardiogenic\s+shock|hypovolemic\s+shock|hemorrhagic\s+shock|circulatory\s+shock|neurogenic\s+shock|anaphylactic\s+shock|endotoxic\s+shock|shock\s+following\s+hemorrhage|during\s+shock)\b",
     ],
     "year1-introduction": [
         r"\b(dna\s+replication|dna\s+repair|dna\s+polymerase|okazaki|helicase|topoisomerase|xeroderma\s+pigmentosum|mismatch\s+repair|nucleotide\s+excision|transcription|translation|codon|mrna|trna|rrna|amino\s+acid|peptide\s+bond|protein\s+structure|enzyme\s+kinetics|michaelis|lineweaver|allosteric|cell\s+membrane|phospholipid\s+bilayer|resting\s+membrane\s+potential|action\s+potential|homeostasis|autonomic\s+nervous|epithelium|epithelial\s+tissue|connective\s+tissue|cartilage|bone\s+histology|muscle\s+tissue|anatomical\s+position|planes\s+of\s+body|synovial\s+joint|embryology|gametogenesis|fertilization|implantation|gastrulation|bilaminar|trilaminar|innate\s+immunity|adaptive\s+immunity|immunoglobulin|complement\s+system|mhc\s+class|hypersensitivity)\b",
@@ -176,7 +176,7 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-blood-lymphatic-filariasis": (
         "year2-blood", "Parasitology",
         [
-            (r"\b(wuchereria|bancrofti|brugia\s+malayi|filariasis|elephantiasis|microfilaria|nocturnal\s+periodicity|chyluria|hydrocele.*filar|diethylcarbamazine|\bdec\b|sheathed\s+microfilaria|loa\s+loa|onchocerca|knott'?s?\s+technique|mansonella)\b", 7),
+            (r"\b(wuchereria|bancrofti|brugia\s+malayi|filariasis|elephantiasis|microfilaria|nocturnal\s+periodicity|chyluria|hydrocele.*filar|diethylcarbamazine|sheathed\s+microfilaria|loa\s+loa|onchocerca|knott'?s?\s+technique|mansonella)\b", 7),
         ],
     ),
     "year2-blood-vector-borne-diseases": (
@@ -194,7 +194,7 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-blood-pathological-wbcs": (
         "year2-blood", "Pathology",
         [
-            (r"\b(leukemia|leukaemia|\ball\b|\baml\b|\bcll\b|\bcml\b|auer\s+rod|philadelphia\s+chromosome|bcr.?abl|t\(9;22\)|smudge\s+cell|basket\s+cell|hairy\s+cell|tartrate.?resistant|multiple\s+myeloma|bence\s+jones|m.?spike|rouleaux.*myeloma|punched.?out|russell\s+bod|waldenstrom|leukemoid\s+reaction|lap\s+score|agranulocytosis|myelodysplastic|monoclonal\s+gammopathy)\b", 7),
+            (r"\b(leukemia|leukaemia|acute\s+lymphoblastic\s+leuk|\baml\b|\bcll\b|\bcml\b|auer\s+rod|philadelphia\s+chromosome|bcr.?abl|t\(9;22\)|smudge\s+cell|basket\s+cell|hairy\s+cell|tartrate.?resistant|multiple\s+myeloma|bence\s+jones|m.?spike|rouleaux.*myeloma|punched.?out|russell\s+bod|waldenstrom|leukemoid\s+reaction|lap\s+score|agranulocytosis|myelodysplastic|monoclonal\s+gammopathy)\b", 7),
         ],
     ),
     "year2-blood-pathology-lymph-spleen-thymus": (
@@ -595,13 +595,14 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-anat-l-heart-embryology-1": (
         "year2-cvs", "Anatomy & Embryology",
         [
-            (r"\b(heart\s+tube|cardiogenic\s+(?:field|area|plate)|cardiac\s+looping|truncus\s+arteriosus|bulbus\s+cordis|primitive\s+ventricle|primitive\s+atrium|sinus\s+venosus|dextrocardia|situs\s+inversus|endocardial\s+cushion)\b", 7),
+            (r"\b(heart\s+tube|cardiac\s+jelly|cardiogenic\s+(?:field|area|plate|mesoderm)|cardiac\s+looping|truncus\s+arteriosus|bulbus\s+cordis|conus\s+cordis|primitive\s+ventricle|primitive\s+atrium|sinus\s+venosus|sinus\s+venarum|(?:right|left)\s+horn\s+of\s+sinus|oblique\s+vein\s+of\s+left\s+atrium|coronary\s+sinus.*(?:left\s+horn|embryo|develop)|crista\s+terminalis.*(?:develop|embryo|sinus)|dextrocardia|situs\s+inversus|endocardial\s+cushion|proepicard|splanchnic\s+mesoderm.*heart|development\s+of\s+(?:the\s+)?heart|first\s+organ\s+to\s+function|heart\s+begins\s+to\s+beat)\b", 7),
         ],
     ),
     "year2-cvs-anat-l-heart-embryology-2-3": (
         "year2-cvs", "Anatomy & Embryology",
         [
-            (r"\b(septum\s+primum|septum\s+secundum|ostium\s+primum|ostium\s+secundum|foramen\s+ovale|atrial\s+septal\s+defect|\basd\b|ventricular\s+septal\s+defect|\bvsd\b|aorticopulmonary\s+septum|spiral\s+septum|neural\s+crest.*heart|tetralogy\s+of\s+fallot|transposition\s+of\s+great|persistent\s+truncus|ebstein\s+anomaly)\b", 7),
+            (r"\b(septum\s+primum|septum\s+secundum|ostium\s+primum|ostium\s+secundum|foramen\s+primum|foramen\s+secundum|atrial\s+septal\s+defect|\basd\b|ventricular\s+septal\s+defect|\bvsd\b|aorticopulmonary\s+septum|spiral\s+septum|neural\s+crest.*heart|tetralogy\s+of\s+fallot|transposition\s+of\s+great|persistent\s+truncus|ebstein\s+anomaly|membranous\s+(?:part\s+of\s+)?interventricular\s+septum.*(?:develop|cushion|embryo))\b", 7),
+            (r"^(?!.*\b(?:pass(?:es|ing)?\s+through|transmitted|mandibular|trigeminal|sphenoid|skull|middle\s+cranial|meningeal|petrosal|emissary|v3|nerve)\b).*\bforamen\s+ovale\b", 7),
         ],
     ),
     "year2-cvs-anat-l-thoracic-vessels": (
@@ -619,7 +620,7 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-anat-l-coronary-vessels": (
         "year2-cvs", "Anatomy & Embryology",
         [
-            (r"\b(right\s+coronary\s+artery|left\s+coronary\s+artery|\brca\b|\blca\b|\blad\b|anterior\s+interventricular|posterior\s+interventricular|circumflex\s+artery|marginal\s+artery|coronary\s+sinus|great\s+cardiac\s+vein|middle\s+cardiac\s+vein|small\s+cardiac\s+vein|anterior\s+cardiac\s+vein|thebesian|venae\s+cordis\s+minimae|coronary\s+dominance|aortic\s+sinus)\b", 7),
+            (r"\b(right\s+coronary\s+artery|left\s+coronary\s+artery|\brca\b|\blca\b|\blad\s+artery\b|anterior\s+interventricular|posterior\s+interventricular|circumflex\s+artery|marginal\s+artery|coronary\s+sinus|great\s+cardiac\s+vein|middle\s+cardiac\s+vein|small\s+cardiac\s+vein|anterior\s+cardiac\s+vein|thebesian|venae\s+cordis\s+minimae|coronary\s+dominance|aortic\s+sinus)\b", 7),
         ],
     ),
     "year2-cvs-anat-l-limb-vessels-1-2": (
@@ -637,7 +638,7 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-anat-l-vessel-embryology": (
         "year2-cvs", "Anatomy & Embryology",
         [
-            (r"\b(aortic\s+arch\s+deriv|pharyngeal\s+arch\s+arter|3rd\s+aortic\s+arch|4th\s+aortic\s+arch|6th\s+aortic\s+arch|vitelline\s+(?:artery|vein)|umbilical\s+(?:artery|vein)|cardinal\s+vein|subcardinal|supracardinal|coarctation\s+of\s+(?:the\s+)?aorta|double\s+aortic\s+arch|right\s+aortic\s+arch|aberrant\s+subclavian)\b", 7),
+            (r"\b(aortic\s+arch\s+deriv|aortic\s+arch\s+arter|pharyngeal\s+arch\s+arter|(?:1st|2nd|3rd|4th|5th|6th|first|second|third|fourth|fifth|sixth)\s+(?:aortic|pharyngeal)\s+arch(?:es)?.*(?:artery|aorta|carotid|subclavian|pulmonary|ductus|stapedial|hyoid|maxillary|deriv)|stapedial\s+artery|vitelline\s+(?:arter(?:y|ies)|veins?)|umbilical\s+(?:arter(?:y|ies)|veins?)|(?:anterior|posterior|common)?\s*cardinal\s+veins?|subcardinal|supracardinal|sacrocardinal|(?:inferior|superior)\s+vena\s+cava.*(?:develop|embryo|cardinal|vitelline)|portal\s+vein.*(?:vitelline|develop|embryo)|celiac\s+artery.*(?:deriv|vitelline)|coarctation\s+of\s+(?:the\s+)?aorta|double\s+aortic\s+arch|right\s+aortic\s+arch|aberrant\s+(?:right\s+)?subclavian|ductus\s+arteriosus.*6th)\b", 7),
         ],
     ),
     "year2-cvs-anat-l-fetal-circulation": (
@@ -649,19 +650,19 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-bio-l-cardiac-fuels": (
         "year2-cvs", "Biochemistry",
         [
-            (r"\b(cardiac\s+fuel|heart\s+muscle\s+(?:fuel|metabolism|substrate)|beta.?oxidation|carnitine\s+(?:shuttle|palmitoyltransferase|\bcpt\b)|ketone\s+bod.*heart|creatine\s+kinase|ck.?mb|troponin|ldh\s+isoenzyme|cardiac\s+biomarker|myocardial\s+metabolism)\b", 7),
+            (r"\b(cardiac\s+fuel|heart\s+muscle\s+(?:fuel|metabolism|substrate)|myocard(?:ium|ial)\s+(?:energy|fuel|metabolism)|fatty\s+acid\s+oxidation.*(?:heart|myocard)|glucose\s+oxidation.*(?:heart|myocard|pdh)|trimetazidine|carnitine\s+(?:shuttle|palmitoyltransferase|\bcpt\b)|ketone\s+bod.*heart|creatine\s+kinase|ck.?mb|troponin|ldh\s+isoenzyme|cardiac\s+biomarker|major\s+source\s+of\s+energy\s+for\s+myocard)\b", 7),
         ],
     ),
     "year2-cvs-bio-l-fatty-acid-synthesis": (
         "year2-cvs", "Biochemistry",
         [
-            (r"\b(fatty\s+acid\s+synth|acetyl.?coa\s+carboxylase|malonyl.?coa|fatty\s+acid\s+synthase|citrate\s+shuttle|atp.?citrate\s+lyase|palmitate|desaturase|elongase|essential\s+fatty\s+acid|linoleic|linolenic|arachidonic|de\s+novo\s+lipogenesis)\b", 7),
+            (r"\b(fatty\s+acid\s+synth|acetyl.?coa\s+carboxylase|malonyl.?coa|fatty\s+acid\s+synthase|citrate\s+shuttle|atp.?citrate\s+lyase|palmitate|desaturase|elongase|essential\s+fatty\s+acid|linoleic|linolenic|arachidonic|omega.?[36]|ω[36]|de\s+novo\s+lipogenesis|nadph.*fatty\s+acid)\b", 7),
         ],
     ),
     "year2-cvs-bio-l-cholesterol-metabolism": (
         "year2-cvs", "Biochemistry",
         [
-            (r"\b(cholesterol\s+(?:synth|metabolism|catabolism)|hmg.?coa\s+reductase|mevalonate|squalene|lanosterol|isoprenoid|farnesyl|bile\s+acid\s+synth|7.?alpha.?hydroxylase|srebp|acat|lcat)\b", 7),
+            (r"\b(cholesterol\s+(?:synth|metabolism|catabolism|ester|transport)|hmg.?coa\s+reductase|mevalonate|squalene|lanosterol|isoprenoid|farnesyl|bile\s+acid\s+synth|7.?alpha.?hydroxylase|srebp|acat|lcat|steroid\s+hormone.*cholesterol)\b", 7),
         ],
     ),
     "year2-cvs-bio-l-lipoprotein-metabolism": (
@@ -691,13 +692,13 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-histo-l-heart-wall": (
         "year2-cvs", "Histology",
         [
-            (r"\b(endocardium|myocardium|epicardium|subendocardial|purkinje\s+fiber.*(?:glycogen|large|pale|histol)|intercalated\s+disc|fascia\s+adherens|macula\s+adherens|gap\s+junction.*cardiac|cardiac\s+muscle.*(?:central\s+nucleus|branched|dyad|lipofuscin)|atrial\s+natriuretic.*granule|annulus\s+fibrosus|cardiac\s+valve.*histol)\b", 7),
+            (r"\b(endocardium(?!.*develops?\s+from)|epicardium|subendocardial|purkinje\s+fiber.*(?:glycogen|large|pale|histol)|intercalated\s+disc|fascia\s+adherens|macula\s+adherens|desmosome.*intercalated|gap\s+junction.*(?:intercalated|cardiac)|cardiac\s+muscle.*(?:central\s+nucleus|branched|dyad|lipofuscin|single\s+nucleus|histol|intercalated)|myocardium.*(?:layer|thick|middle|histol|nucle|branch|disc)|atrial\s+natriuretic.*granule|annulus\s+fibrosus|cardiac\s+skeleton|trigonum\s+fibrosum|cardiac\s+valve.*histol)\b", 7),
         ],
     ),
     "year2-cvs-histo-l-vessel-structure": (
         "year2-cvs", "Histology",
         [
-            (r"\b(tunica\s+intima|tunica\s+media|tunica\s+adventitia|internal\s+elastic\s+lamina|external\s+elastic\s+lamina|elastic\s+artery|conducting\s+artery|muscular\s+artery|distributing\s+artery|arteriole|metarteriole|continuous\s+capillary|fenestrated\s+capillary|sinusoid|discontinuous\s+capillary|pericyte|weibel.?palade|vasa\s+vasorum|nervi\s+vasorum|venule|valve.*vein|lymphatic\s+capillary)\b", 7),
+            (r"\b(tunica\s+intima|tunica\s+media|tunica\s+adventitia|internal\s+elastic\s+lamina|external\s+elastic\s+lamina|elastic\s+artery|conducting\s+artery|muscular\s+artery|distributing\s+artery|medium.?sized\s+artery|large\s+artery|large\s+vein|medium.?sized\s+vein|arteriole.*(?:media|smooth\s+muscle|intima)|metarteriole|continuous\s+capillar|fenestrated\s+capillar|sinusoidal\s+capillar|sinusoid.*(?:bone\s+marrow|liver|spleen|endothel)|discontinuous\s+capillar|pericyte|weibel.?palade|vasa\s+vasor(?:um|a)|nervi\s+vasorum|postcapillary\s+venule|valve.*vein|lymph(?:atic)?\s+capillar|anchoring\s+filament|arteriovenous\s+anastomosis|glomus\s+body)\b", 7),
         ],
     ),
     "year2-cvs-micro-l-infective-endocarditis": (
@@ -709,19 +710,19 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-micro-l-rheumatic-fever": (
         "year2-cvs", "Microbiology",
         [
-            (r"\b(rheumatic\s+fever.*(?:strep|pyogenes|aso|anti.?dnase|molecular\s+mimicry|m\s+protein|benzathine|penicillin|throat\s+culture|rapid\s+antigen)|group\s+a.*rheumatic)\b", 7),
+            (r"\b(rheumatic\s+fever.*(?:strep|pyogenes|aso|anti.?dnase|molecular\s+mimicry|m\s+protein|benzathine|penicillin|throat\s+culture|pathogen|organism|bacteria|lancefield|bacitracin)|(?:pathogen|organism|bacteria).*rheumatic\s+fever|group\s+a\s+(?:beta.?hemolytic\s+)?streptococ|streptococcus\s+pyogenes.*(?:rheumatic|m\s+protein|aso|bacitracin|lancefield|pharyngitis|molecular\s+mimicry)|anti.?streptolysin\s*o|\baso\s+titer\b|anti.?dnase\s*b|streptolysin\s+[os]|molecular\s+mimicry.*(?:strep|rheumatic|heart)|benzathine\s+penicillin.*rheumatic|bacitracin\s+sensitiv.*pyogenes)\b", 7),
         ],
     ),
     "year2-cvs-path-l-rheumatic-fever": (
         "year2-cvs", "Pathology",
         [
-            (r"\b(rheumatic\s+(?:fever|heart\s+disease)|aschoff\s+(?:body|nodule)|anitschkow\s+cell|caterpillar\s+cell|mac.?callum\s+patch|bread.?and.?butter\s+pericarditis|fish.?mouth\s+stenosis|buttonhole\s+stenosis|verrucous\s+vegetation|jones\s+criteria|pancarditis|sydenham\s+chorea|erythema\s+marginatum|subcutaneous\s+nodule)\b", 7),
+            (r"\b(rheumatic\s+(?:fever|heart\s+disease|valv)|ash?off\s+(?:bod(?:y|ies)|nodules?)|anitschkow\s+cells?|caterpillar\s+cells?|mac.?callum\s+patch|bread.?and.?butter\s+pericarditis|fish.?mouth\s+stenosis|buttonhole\s+stenosis|verrucous\s+vegetation|jones\s+criteria|pancarditis|sydenham\s+chorea|erythema\s+marginatum|subcutaneous\s+nodules?)\b", 7),
         ],
     ),
     "year2-cvs-path-l-endocardium-pericardium": (
         "year2-cvs", "Pathology",
         [
-            (r"\b(endocarditis.*(?:vegetation|friable|osler|janeway|roth|splinter|marantic|nbte|libman.?sacks|calcific\s+aortic|mitral\s+valve\s+prolapse|myxomatous)|pericarditis|fibrinous\s+pericarditis|serofibrinous|purulent\s+pericarditis|hemorrhagic\s+pericarditis|constrictive\s+pericarditis|cardiac\s+tamponade|beck'?s?\s+triad|hemopericardium|hydropericardium)\b", 7),
+            (r"\b(libman.?sacks|non.?bacterial\s+thrombotic\s+endocarditis|marantic\s+endocarditis|\bnbte\b|(?:subacute|acute)\s+infective\s+endocarditis|endocarditis.*(?:vegetation|friable|osler|janeway|roth|splinter|marantic|nbte|libman.?sacks)|osler'?s?\s+nod|calcific\s+aortic\s+stenosis|mitral\s+valve\s+prolapse|myxomatous\s+mitral|carcinoid\s+heart|pericarditis|fibrinous\s+pericarditis|serofibrinous|serous\s+pericarditis|purulent\s+pericarditis|hemorrhagic\s+pericarditis|constrictive\s+pericarditis|cardiac\s+tamponade|beck'?s?\s+triad|hemopericardium|hydropericardium)\b", 7),
         ],
     ),
     "year2-cvs-path-l-myocardium": (
@@ -763,7 +764,7 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-path-cardiovascular": (
         "year2-cvs", "Pathology",
         [
-            (r"\b(congenital\s+heart\s+disease|left.?to.?right\s+shunt|right.?to.?left\s+shunt|eisenmenger\s+syndrome|coarctation.*(?:rib\s+notching|hypertension)|hypertensive\s+heart\s+disease|concentric\s+hypertrophy|cor\s+pulmonale.*heart|deep\s+vein\s+thrombosis|varicose\s+vein|thrombophlebitis|lymphedema)\b", 7),
+            (r"\b(congenital\s+heart\s+disease|left.?to.?right\s+shunt|right.?to.?left\s+shunt|eisenmenger\s+syndrome|coarctation.*(?:rib\s+notching|hypertension|aorta)|hypertensive\s+heart\s+disease|concentric\s+(?:left\s+ventricular\s+)?hypertrophy|cor\s+pulmonale|deep\s+vein\s+thrombosis|venous\s+thrombosis|varicose\s+vein|thrombophlebitis|lymphedema|superior\s+vena\s+cava\s+syndrome|vascular\s+tumors?.*(?:hemangioma|angiosarcoma|kaposi))\b", 7),
         ],
     ),
     "year2-cvs-pharm-l-arrhythmia-drugs": (
@@ -805,13 +806,13 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-phys-l-overview": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(functional\s+anatomy\s+of\s+cvs|series\s+and\s+parallel|systemic\s+(?:and|vs|versus)\s+pulmonary\s+circulation|pulmonary\s+circulation.*(?:low\s+pressure|resistance)|resistance\s+vessels|capacitance\s+vessels|exchange\s+vessels|windkessel\s+vessels|blood\s+distribution.*veins|60.?70%.*veins|hemodynamics|velocity\s+of\s+blood\s+flow|total\s+cross.?sectional\s+area|cross.?sectional\s+area.*(?:capillar|velocity)|reynolds\s+number.*blood|laminar.*turbulent.*blood|poiseuille'?s?\s+law.*(?:radius|fourth\s+power|resistance)|vascular\s+distensibility|vascular\s+compliance)\b", 7),
+            (r"\b(functional\s+anatomy\s+of\s+cvs|ultimate\s+function\s+of\s+(?:the\s+)?cvs|communication\s+function\s+of\s+cvs|in\s+parallel\s+and\s+in\s+series|series\s+and\s+parallel|systemic\s+(?:and|vs|versus)\s+pulmonary\s+circulation|pulmonary\s+circuit|systemic\s+circuit|pulmonary\s+circulation.*(?:low\s+pressure|resistance|dry\s+exchange)|resistance\s+vessels|capacitance\s+vessels|exchange\s+vessels|windkessel\s+vessels|elastic\s+arteries|volume\s+reservoir|pressure\s+(?:stores?|reservoir)|highest\s+drop\s+in\s+pressure|maximal\s+drop\s+of\s+blood\s+pressure|highest\s+resistance|pulsatile.*flow|intermittent.*blood\s+flow|blood\s+distribution.*veins|60.?70%.*veins|hemodynamics|velocity\s+of\s+blood(?:\s+flow)?|total\s+cross.?sectional\s+area|cross.?sectional\s+area.*(?:capillar|velocity|aorta)|reynolds\s+number.*blood|laminar.*turbulent.*blood|poiseuille'?s?\s+law.*(?:radius|fourth\s+power|resistance)|vascular\s+distensibility|vascular\s+compliance|capacitance\s+is|electrical\s+syncytium|functional\s+syncytium|sarcotubular\s+system|physiological\s+structure\s+of\s+the\s+heart|properties\s+of\s+(?:the\s+)?cardiac\s+muscle|primary\s+site\s+of\s+exchange)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-electric-activity": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(pacemaker\s+potential|prepotential|funny\s+current|\bif\b|sa\s+node.*(?:rate|discharge|pacemaker)|av\s+nodal\s+delay|purkinje.*conduction\s+velocity|cardiac\s+action\s+potential|phase\s+[01234]\b|plateau\s+phase|l.?type\s+calcium|t.?type\s+calcium|fast\s+response|slow\s+response|overdrive\s+suppression|refractory\s+period.*(?:cardiac|absolute|relative|effective)|tetanization.*cardiac|excitability.*heart|conductivity.*heart|rhythmicity)\b", 7),
+            (r"\b(pacemaker\s+potential|prepotential|funny\s+current|i_f\s+current|sa\s+node.*(?:rate|discharge|pacemaker)|av\s+nodal\s+delay|purkinje.*conduction\s+velocity|cardiac\s+action\s+potential|phase\s+[01234]\b.*(?:cardiac|myocard|pacemaker|depolariz|repolariz|plateau)|plateau\s+phase|l.?type\s+calcium|t.?type\s+calcium|fast\s+response|slow\s+response|overdrive\s+suppression|refractory\s+period.*(?:cardiac|absolute|relative|effective)|tetanization.*cardiac|excitability.*heart|conductivity.*heart|rhythmicity)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-mechanical-activity": (
@@ -829,85 +830,85 @@ LESSON_RULES: dict[str, tuple[str, str, list[tuple[str, int]]]] = {
     "year2-cvs-phys-l-arrhythmia-mechanisms": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(re.?entry|reentry|circus\s+movement|unidirectional\s+block|triggered\s+activity|early\s+afterdepolarization|\bead\b|delayed\s+afterdepolarization|\bdad\b|ectopic\s+focus|extrasystole|premature\s+ventricular|compensatory\s+pause|sinus\s+arrhythmia|heart\s+block.*(?:first|second|third|wenckebach|stokes.?adams))\b", 7),
+            (r"\b(re.?entry|reentry|circus\s+movement|unidirectional\s+block|triggered\s+activity|early\s+afterdepolarization|\bead\b|delayed\s+afterdepolarization|ectopic\s+(?:focus|pacemaker|beat)|extrasystole|premature\s+(?:atrial|ventricular)\s+(?:complex|contraction|beat)|\bpacs?\b|\bpvcs?\b|compensatory\s+pause|resetting\s+of\s+(?:the\s+)?san|sinus\s+arrhythmia|heart\s+block.*(?:first|second|third|1st|2nd|3rd|complete|wenckebach|mobitz|stokes.?adams)|(?:1st|2nd|3rd|first|second|third)\s*(?:degree)?\s*(?:av|heart)\s+block|atrio.?ventricular\s+dissociation|conduction\s+defect|abnormal\s+automaticity|escape\s+rhythm|idioventricular)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-cardiac-cycle": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(cardiac\s+cycle|isovolumetric\s+contraction|isovolumetric\s+relaxation|rapid\s+ejection|reduced\s+ejection|rapid\s+filling|reduced\s+filling|diastasis|atrial\s+systole|dicrotic\s+notch|incisura|end.?diastolic\s+volume|\bedv\b|end.?systolic\s+volume|\besv\b|ejection\s+fraction|pressure.?volume\s+loop|wiggers|heart\s+sound|first\s+heart\s+sound|second\s+heart\s+sound|third\s+heart\s+sound|fourth\s+heart\s+sound|physiological\s+splitting|jugular\s+venous\s+pulse|[acv]\s+wave.*(?:jvp|venous)|[xy]\s+descent)\b", 7),
+            (r"\b(cardiac\s+cycle|isovolumetric\s+contraction|isovolumetric\s+relaxation|rapid\s+ejection|reduced\s+ejection|rapid\s+filling|reduced\s+filling|diastasis|atrial\s+systole|dicrotic\s+notch|incisura|end.?diastolic\s+volume|\bedv\b|end.?systolic\s+volume|\besv\b|ejection\s+fraction|pressure.?volume\s+loops?|wiggers|heart\s+sounds?|first\s+heart\s+sound|second\s+heart\s+sound|third\s+heart\s+sound|fourth\s+heart\s+sound|physiological\s+splitting|jugular\s+venous\s+pulse|[acv]\s+wave.*(?:jvp|venous)|[xy]\s+descent)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-cardiac-output": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(cardiac\s+output|\bcop\b|cardiac\s+index|stroke\s+volume|fick\s+principle|indicator\s+dilution|thermodilution|venous\s+return.*(?:cardiac\s+output|curve)|vascular\s+function\s+curve|mean\s+systemic\s+filling\s+pressure|guyton|bainbridge\s+reflex)\b", 7),
+            (r"\b(cardiac\s+output|cardiac\s+index|stroke\s+volume|fick\s+principle|indicator\s+dilution|thermodilution|venous\s+return.*(?:cardiac\s+output|curve)|vascular\s+function\s+curve|mean\s+systemic\s+filling\s+pressure|guyton)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-cardiac-reserve": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(cardiac\s+reserve|heart\s+rate\s+reserve|stroke\s+volume\s+reserve|systolic\s+reserve|diastolic\s+reserve|venous\s+reserve|athlete'?s?\s+heart.*reserve)\b", 7),
+            (r"\b(cardiac\s+reserve|heart\s+rate\s+reserve|stroke\s+volume\s+reserve|systolic\s+reserve|diastolic\s+reserve|venous\s+reserve|short.?lived\s+mechanism.*reserve|permissive\s+limit|max(?:imal|imum)\s+cardiac\s+output|athlete'?s?\s+heart|trained\s+athlete.*(?:cardiac|stroke\s+volume|heart\s+rate|output))\b", 7),
         ],
     ),
     "year2-cvs-phys-l-coronary-circulation": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(coronary\s+(?:blood\s+flow|circulation|perfusion|reserve|autoregulation)|adenosine.*coronary|diastole.*coronary|systolic\s+compression.*coronary|subendocardial\s+ischemia|oxygen\s+extraction.*(?:myocard|coronary|70|75))\b", 7),
+            (r"\b(coronary\s+(?:blood\s+flow|circulation|perfusion|reserve|autoregulation|vasodil|vasoconstr)|250\s*ml/?\s*min|adenosine.*coronary|diastole.*coronary|systolic\s+compression.*coronary|subendocardial\s+(?:ischemia|perfusion|flow)|myocardial\s+oxygen\s+(?:consumption|extraction|demand)|cardiac\s+oxygen\s+consumption|oxygen\s+extraction.*(?:myocard|coronary|70|75))\b", 7),
         ],
     ),
     "year2-cvs-phys-l-control-centers": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(vasomotor\s+center|vasoconstrictor\s+area|vasodilator\s+area|cardioinhibitory|cardioacceleratory|rvlm|nucleus\s+tractus\s+solitarius|\bnts\b|nucleus\s+ambiguus|sympathetic\s+vasomotor\s+tone|vagal\s+tone|cushing\s+reflex|cns\s+ischemic\s+response)\b", 7),
+            (r"\b(vasomotor\s+cent(?:er|re)|\bvmc\b|vasoconstrictor\s+area|pressor\s+area|vasodilator\s+area|depressor\s+(?:area|\()|cardio.?inhibitory|cardio.?acceleratory|rvlm|cvlm|nucleus\s+tractus\s+solitarius|\bnts\b|nucleus\s+ambiguus|dorsal\s+motor\s+nucleus\s+of\s+vagus|sympathetic\s+v\.?c\.?\s*tone|sympathetic\s+vasomotor\s+tone|vasomotor\s+tone|vagal\s+tone|cushing\s+(?:reflex|reaction|response)|cns\s+ischemic\s+(?:response|reflex)|intra.?cranial\s+tension|brain\s+stem\s+asphyxia|medullary\s+cardiovascular|cardiovascular\s+cent(?:er|re))\b", 7),
         ],
     ),
     "year2-cvs-phys-l-arterial-pressure": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(arterial\s+blood\s+pressure|\babp\b|systolic\s+blood\s+pressure|diastolic\s+blood\s+pressure|pulse\s+pressure|mean\s+arterial\s+pressure|\bmap\b|korotkoff|sphygmomanometer|total\s+peripheral\s+resistance|\btpr\b|arterial\s+pulse|dicrotic\s+wave|orthostatic\s+hypotension)\b", 7),
+            (r"\b(arterial\s+blood\s+pressure|\babp\b|a\.b\.p\.?|systolic\s+(?:arterial\s+)?(?:blood\s+)?(?:b\.?p\.?|pressure)|diastolic\s+(?:arterial\s+)?(?:blood\s+)?(?:b\.?p\.?|pressure)|pulse\s+pressure|mean\s+(?:arterial\s+)?(?:pressure|abp|a\.b\.p)|korotkoff|auscultatory\s+method|sphygmomanometer|total\s+peripheral\s+resistance|\btpr\b|arterial\s+pulse|dicrotic\s+wave|arterial\s+(?:compliance|wall\s+elasticity))\b", 7),
         ],
     ),
     "year2-cvs-phys-l-arterial-regulation": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(baroreceptor|carotid\s+sinus|aortic\s+arch\s+baroreceptor|hering'?s?\s+nerve|buffer\s+nerve|short.?term\s+regulation|intermediate.*regulation|long.?term\s+regulation|renin.?angiotensin|\braas\b|angiotensin\s+ii|aldosterone.*blood\s+pressure|pressure\s+natriuresis|stress\s+relaxation|capillary\s+fluid\s+shift|valsalva\s+maneuver|mary'?s?\s+law|marey'?s?\s+law)\b", 7),
+            (r"\b(baroreceptors?|baroreflex|bororeflex|carotid\s+sinus|aortic\s+arch\s+baroreceptors?|hering'?s?\s+nerve|buffer\s+nerves?|sinoaortic|short.?term\s+regulation.*(?:bp|pressure|arterial)|intermediate.*regulation.*(?:bp|pressure)|long.?term\s+regulation.*(?:bp|pressure|kidney)|renin.?angiotensin|\braas\b|angiotensinogen|angiotensin\s+converting\s+enzyme|angiotensin\s+(?:i|ii)\b|aldosterone.*blood\s+pressure|pressure\s+natriuresis|pressure\s+diuresis|stress\s+relaxation|capillary\s+fluid\s+shift|valsalva\s+maneuver|atrial\s+natriuretic\s+peptide|chemoreceptors?.*(?:blood\s+pressure|b\.?p|vasomotor|hemorrhage)|lowered\s+a\.?b\.?p|fall\s+of\s+arterial\s+bp)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-shock": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(circulatory\s+shock|hypovolemic\s+shock|hemorrhagic\s+shock|cardiogenic\s+shock|distributive\s+shock|anaphylactic\s+shock|neurogenic\s+shock|septic\s+shock.*physio|compensated\s+shock|progressive\s+shock|irreversible\s+shock|hemorrhage.*(?:compensat|autotransfusion|vasoconstriction))\b", 7),
+            (r"\b(circulatory\s+shock|hypovolemic\s+shock|hemorrhagic\s+shock|cardiogenic\s+shock|distributive\s+shock|anaphylactic\s+shock|neurogenic\s+shock|endotoxic\s+shock|septic\s+shock|vasovagal\s+syncope|compensated\s+shock|non.?progressive\s+shock|progressive\s+shock|decompensated\s+shock|irreversible\s+shock|shock\s+following\s+hemorrhage|adequacy\s+of\s+replacement\s+of\s+fluid.*shock|type\s+of.*shock|(?:during|in)\s+(?:circulatory\s+|hypovolemic\s+|hemorrhagic\s+)?shock(?!.*spinal).*(?:vasoconstrict|organ|spared|compensat|baroreceptor|cvp|blood\s+pressure)|(?:during|in\s+case\s+of|reaction\s+to)\s+hemorrhage|hemorrhage.*(?:shock|compensat|autotransfusion|vasoconstriction|baroreceptor|heart\s+rate|blood\s+pressure|adh|renin))\b", 7),
         ],
     ),
     "year2-cvs-phys-l-exercise": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(cvs\s+response.*exercise|exercise.*(?:cardiac\s+output|blood\s+pressure|heart\s+rate|tpr|skeletal\s+muscle\s+blood\s+flow|venous\s+return|diastolic\s+pressure|systolic\s+pressure)|isotonic\s+exercise|isometric\s+exercise|central\s+command|muscle\s+pump.*exercise)\b", 7),
+            (r"\b(cvs\s+(?:response|change).*exercise|cardiovascular\s+(?:response|change).*exercise|exercising\s+skeletal\s+muscle|(?:during|in)\s+(?:heavy\s+|muscular\s+|physical\s+|moderate\s+|strenuous\s+)?exercise|isotonic\s+exercise|isometric\s+exercise|dynamic\s+exercise|static\s+exercise|central\s+command.*exercise|muscle\s+pump.*exercise)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-heart-rate": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(regulation\s+of\s+heart\s+rate|chronotropic|sinus\s+bradycardia|sinus\s+tachycardia|bainbridge\s+reflex|marey'?s?\s+law|bezold.?jarisch|oculocardiac\s+reflex|vagal\s+escape|respiratory\s+sinus\s+arrhythmia|right\s+vagus.*sa\s+node|left\s+vagus.*av\s+node)\b", 7),
+            (r"\b(regulation\s+of\s+heart\s+rate|chronotropic|sinus\s+bradycardia|sinus\s+tachycardia|bainbridge\s+reflex|marey'?s?\s+law|bezold.?jarisch|oculocardiac\s+reflex|vagal\s+escape|respiratory\s+sinus\s+arrhythmia|right\s+vagus.*(?:sa\s+node|heart\s+rate)|left\s+vagus.*av\s+node|intrinsic\s+heart\s+rate|denervated\s+heart|carotid\s+sinus\s+massage|(?:increase|decrease)s?\s+(?:the\s+)?heart\s+rate|heart\s+rate\s+(?:is\s+)?(?:increased|decreased|regulated|decreases|increases))\b", 7),
         ],
     ),
     "year2-cvs-phys-l-arteriolar-diameter": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(arteriolar\s+(?:diameter|tone|resistance)|myogenic\s+theory|bayliss\s+effect|active\s+hyperemia|reactive\s+hyperemia|autoregulation\s+of\s+blood\s+flow|nitric\s+oxide|\bedrf\b|endothelin|prostacyclin.*vasodil|histamine.*vasodil|bradykinin.*vasodil|sympathetic\s+cholinergic|axon\s+reflex|triple\s+response|lewis\s+triple)\b", 7),
+            (r"\b(arteriolar\s+(?:diameter|tone|resistance|constriction|dilation|dilatation|vasoconstriction|vasodilation|walls?)|(?:dilatation|vasoconstriction|constriction|dilation)\s+of\s+(?:the\s+)?arterioles|precapillary\s+arterioles?|arterioles?\s+(?:are|offer|regulate|control|contribute|determine)|local\s+(?:regulation|control)\s+of\s+blood\s+flow|neural\s+control\s+of\s+blood\s+flow|metabolic\s+control|myogenic\s+(?:theory|mechanism|response|autoregulation)(?!.*renal)|bayliss\s+effect|metabolic\s+theory.*(?:blood\s+flow|vasodil)|active\s+hyperemia|reactive\s+hyperemia|autoregulation\s+of\s+(?:blood\s+flow|tissue\s+blood)(?!.*renal)|vasoactive\s+substances|nitric\s+oxide.*(?:vasodil|endothel)(?!.*(?:gastrointestinal|gi\s+tract|penile|erection|sphincter))|\bedrf\b|endothelin|prostacyclin.*vasodil|histamine.*(?:vasodil|arteriol|triple)|bradykinin.*vasodil|vasodilat(?:ation|ion)\s+is\s+produced|vasoconstriction\s+occurs\s+in|cutaneous\s+(?:blood\s+flow|arteriolar|circulation)|cerebral\s+(?:blood\s+flow|circulation|blood\s+vessels)|sympathetic\s+cholinergic|axon\s+reflex|triple\s+response|lewis\s+triple|vasodilator\s+metabolites)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-venous-circulation": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(venous\s+(?:return|pressure|circulation|tone)|central\s+venous\s+pressure|\bcvp\b|skeletal\s+muscle\s+pump|respiratory\s+pump|thoracic\s+pump|hydrostatic\s+indifference|gravity.*venous|valves\s+of\s+veins)\b", 7),
+            (r"\b(venous\s+(?:return|pressure|circulation|system|tone|pooling|capacitance|reservoir)|veno.?constriction|venodilation|concerning\s+the\s+veins|central\s+venous\s+pressure|\bcvp\b|mean\s+(?:systemic\s+filling|circulatory)\s+pressure|\bmsfp\b|skeletal\s+muscle\s+pump|respiratory\s+pump|thoracic\s+pump|vis\s+a\s+tergo|vis\s+a\s+fronte|hydrostatic\s+indifference|gravity.*(?:venous|standing|orthostatic|postural)|prolonged\s+standing|standing\s+from\s+supine|horizontal\s+to\s+standing|orthh?ostatic\s*\(?postural\)?\s*hypotension|valves\s+of\s+veins)\b", 7),
         ],
     ),
     "year2-cvs-phys-l-microcirculation": (
         "year2-cvs", "Physiology",
         [
-            (r"\b(microcirculation|starling\s+forces|starling'?s?\s+law\s+of\s+capillar|capillary\s+(?:hydrostatic|filtration|reabsorption|exchange|permeability|pressure|oncotic)|filtration\s+coefficient|reflection\s+coefficient|interstitial\s+fluid\s+pressure|lymphatic\s+(?:flow|drainage|pump)|edema.*(?:starling|oncotic|hydrostatic|lymphatic|capillary)|precapillary\s+sphincter|vasomotion|colloid\s+osmotic\s+pressure.*capillary|net\s+filtration\s+pressure)\b", 7),
+            (r"\b(microcirculation|starling\s+(?:forces|hypothesis|equilibrium|law\s+of\s+capillar)|capillar(?:y|ies)\s+(?:hydrostatic|filtration|reabsorption|exchange|permeability|pressure|oncotic|osmotic|diffusion|bulk\s+flow|bed)|least\s+permeable\s+capillaries|ultrafiltration.*capillar|filtration\s+coefficient|reflection\s+coefficient|interstitial\s+(?:fluid|hydrostatic|oncotic)\s+(?:pressure|volume)|interstitium|lymphatic\s+(?:flow|drainage|pump|capillar|vessel|obstruction)|safety\s+factor.*edema|edema\s+(?:can\s+be\s+caused|with\s+high\s+protein|is\s+caused)|edema.*(?:starling|oncotic|hydrostatic|lymphatic|capillar)|precapillary\s+sphincter|vasomotion|colloid\s+osmotic\s+pressure.*(?:capillar|plasma)|net\s+filtration\s+pressure)\b", 7),
         ],
     ),
 }
@@ -1039,6 +1040,10 @@ def classify_question(
                 continue
         score = 0
         for pat, weight in rules:
+            # Skip skull-base foramen ovale questions (cranial nerve / middle cranial fossa) from heart embryology
+            if lid == "year2-cvs-anat-l-heart-embryology-2-3" and re.search(r"\b(mandibular|trigeminal|meningeal|petrosal|sphenoid|skull|cranial\s+fossa|pass(?:es|ing)?\s+through\s+foramen\s+ovale|transmitted\s+by\s+foramen\s+ovale)\b", combined_q, re.I):
+                score = 0
+                break
             stem_matches = pat.findall(question_text)
             choice_matches = pat.findall(choices_text)
             if stem_matches:

@@ -193,9 +193,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harvest-dir", type=Path, default=ROOT / "tmp" / "question-harvest")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--only-module", default="", help="Optional: only re-extract PDFs relevant to one module (e.g. year2-cvs)")
     args = parser.parse_args()
 
     pdf_records = load_pdf_manifests(args.harvest_dir)
+    if args.only_module == "year2-cvs":
+        pdf_records = [
+            r for r in pdf_records
+            if r.get("moduleId") == "year2-cvs"
+            or any(k in (r.get("title") or "").lower() for k in (
+                "cvs", "cardio", "heart", "vascular", "arteries", "veins", "cardiac",
+                "lipid", "cholesterol", "fatty", "angina", "diuretic", "arrhythmia",
+                "solve_it", "solve it", "formative", "embryo", "histo", "physio mcq",
+            ))
+        ]
     print(f"Loaded {len(pdf_records)} unique PDFs from manifests.", flush=True)
 
     paired = pair_answer_pdfs(pdf_records)

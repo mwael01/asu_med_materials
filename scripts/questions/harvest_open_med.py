@@ -36,10 +36,16 @@ MEDMCQA_SUBJECT_MAP = {
     "Pathology": "Pathology",
     "Pharmacology": "Pharmacology",
     "Microbiology": "Microbiology",
-    "Medicine": "",
-    "Pediatrics": "",
-    "ENT": "",
+    "Medicine": "Clinical",
+    "Pediatrics": "Clinical",
+    "ENT": "Clinical",
 }
+
+# Pure basic-science subjects: NEVER pollute with USMLE Step 2 clinical MedQA vignettes or Medicine/Pediatrics MedMCQA rows
+BASIC_SCIENCE_SUBJECTS = {"Anatomy", "Anatomy & Embryology", "Histology", "Physiology", "Biochemistry"}
+CLINICAL_ALLOWED_SUBJECTS = {"Cardiology", "Pathology", "Pharmacology", "Microbiology", "Parasitology"}
+INLINE_MULTI_RE = re.compile(r"\ba\)\s*\S.*?\bb\)\s*\S", re.I)
+COMBO_OPT_RE = re.compile(r"^[a-e](?:[\s,/&]+[a-e])+$|^[a-e]{2,5}$", re.I)
 
 
 def download_file(url: str, dest: Path) -> Path:
@@ -96,9 +102,13 @@ def harvest_medqa(out_dir: Path, min_score: int = 12, max_per_lesson: int = 35) 
                 continue
 
             choices_text = " ".join(c["text"] for c in choices)
+            # Reject figure-dependent point labels (e.g. "Point I", "Point II")
+            if all(re.fullmatch(r"(?:Point\s+[IVX0-9]+|[A-Za-z](?:[\s\-–/]+[A-Za-z])?)", c["text"], re.I) for c in choices):
+                continue
             mod, subj, lid, score = classify_question(stem, choices_text)
-            # Only keep high-confidence lesson-matched basic/clinical science questions for ASU lessons
-            if not lid or score < min_score:
+            # Only keep high-confidence lesson-matched clinical/disease/drug questions from MedQA;
+            # never pollute basic-science Anatomy/Histology/Physiology/Biochemistry lessons with USMLE clinical management vignettes
+            if not lid or score < min_score or subj in BASIC_SCIENCE_SUBJECTS:
                 continue
             if per_lesson_counts[lid] >= max_per_lesson:
                 continue
@@ -169,18 +179,22 @@ def harvest_medmcqa(out_dir: Path, min_score: int = 8, max_per_lesson: int = 60,
                 ).strip()
                 if len(stem) < 16 or len(stem) > 900 or not is_clean_text(stem) or IMAGE_DEPENDENCY_RE.search(stem):
                     continue
+                if INLINE_MULTI_RE.search(stem):
+                    continue
                 raw_opts = [row.get("opa"), row.get("opb"), row.get("opc"), row.get("opd")]
                 choices = []
                 seen_opt = set()
                 ok = True
                 for ro in raw_opts:
                     txt = clean_text(str(ro or ""))
-                    if not txt or not is_clean_text(txt) or len(txt) > 300 or txt.casefold() in seen_opt:
+                    if not txt or not is_clean_text(txt) or len(txt) > 300 or txt.casefold() in seen_opt or COMBO_OPT_RE.fullmatch(txt):
                         ok = False
                         break
                     seen_opt.add(txt.casefold())
                     choices.append({"text": txt})
                 if not ok or len(choices) != 4:
+                    continue
+                if all(re.fullmatch(r"(?:Point\s+[IVX0-9]+|[A-Za-z](?:[\s\-–/]+[A-Za-z])?)", c["text"], re.I) for c in choices):
                     continue
 
                 norm_stem = stem.casefold()
@@ -200,12 +214,32 @@ def harvest_medmcqa(out_dir: Path, min_score: int = 8, max_per_lesson: int = 60,
                 topic = str(row.get("topic_name") or "")
                 choices_text = " ".join(c["text"] for c in choices)
                 subj_hint = MEDMCQA_SUBJECT_MAP[subj_raw]
-                mod, subj, lid, score = classify_question(
-                    stem,
-                    choices_text,
-                    subject_hint=subj_hint,
-                    title_context=f"{subj_raw} {topic}",
-                )
+                # Indian NEET-PG groups Histology inside Anatomy: allow Anatomy rows to match Anatomy OR Histology
+                if subj_hint == "Anatomy":
+                    mod, subj, lid, score = classify_question(
+                        stem,
+                        choices_text,
+                        subject_hint="",
+                        title_context=f"{subj_raw} {topic}",
+                    )
+                    if subj not in ("Anatomy", "Anatomy & Embryology", "Histology"):
+                        lid = None
+                elif subj_hint == "Clinical":
+                    mod, subj, lid, score = classify_question(
+                        stem,
+                        choices_text,
+                        subject_hint="",
+                        title_context=f"{subj_raw} {topic}",
+                    )
+                    if subj not in CLINICAL_ALLOWED_SUBJECTS:
+                        lid = None
+                else:
+                    mod, subj, lid, score = classify_question(
+                        stem,
+                        choices_text,
+                        subject_hint=subj_hint,
+                        title_context=f"{subj_raw} {topic}",
+                    )
 
                 if lid and score >= min_score:
                     if per_lesson_counts[lid] >= max_per_lesson:

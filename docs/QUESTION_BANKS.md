@@ -61,15 +61,17 @@ python scripts/questions/harvest_telegram.py discover-public
 # 5. Optional: filter open-access verified medical exam banks (MedQA & MedMCQA) strictly to active ASU lessons:
 python scripts/questions/harvest_open_med.py --source all
 
-# 6. Extract verified MCQs across all harvested PDFs, polls, and datasets:
+# 6. Extract verified MCQs across all harvested PDFs, polls, and datasets (optional: --only-module year2-cvs):
 python scripts/questions/extract_all.py --workers 4
 
-# 7. Map to active lessons, deduplicate against existing R2 banks, validate, and export batches:
+# 7. Map to active lessons, deduplicate (exact, near-duplicate & cross-bank) against existing R2 banks, and export batches:
 python scripts/questions/build_question_banks.py
+# Or rebuild/replace a single module cleanly:
+python scripts/questions/build_question_banks.py --only-module year2-cvs --replace-bank-ids asu-egypt-mcqs open-medical-bank
 
 # 8. Preview and publish (set CLOUDFLARE_ACCOUNT_ID to the account owning R2 bucket `asumed`):
 python scripts/publish-question-banks.py tmp/question-harvest/exports/batch_01.json
 python scripts/publish-question-banks.py tmp/question-harvest/exports/batch_01.json --apply
 ```
 
-`pdf_mcq_extractor.py` only emits questions with verified original answer keys (Moodle Attempt Review keys, explicit inline keys, section-bounded answer-key tables, companion answer PDFs, geometric PDF highlight rectangles, or consistent `font_dict` bold markers) and automatically excludes image-dependent stems and broken-spacing OCR text. Blocked third-party domains (such as `medluxury.vercel.app`) are excluded across all harvesters.
+`pdf_mcq_extractor.py` only emits questions with verified original answer keys (ASU2Learn split-header & standard Moodle Attempt Review keys, explicit/Al-Azhar/standalone inline keys, section-bounded and two-row horizontal answer-key tables, companion answer PDFs, geometric PDF highlight rectangles, or consistent `font_dict` bold markers) and automatically excludes image-dependent stems, diagram-only choices, page footers, and garbled OCR text. `harvest_open_med.py` locks `MedMCQA` by subject and keeps clinical USMLE `MedQA` vignettes out of basic-science lessons. `build_question_banks.py` removes exact, punctuation/reordered-word near-duplicates, and cross-bank duplicates per lesson/module. Blocked third-party domains (such as `medluxury.vercel.app`) are excluded across all harvesters.
