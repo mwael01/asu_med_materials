@@ -37,6 +37,14 @@ Practice opens on the first question. The gear menu switches between manual chec
 
 Module **Chapter questions** groups available practice by subject and lesson, and the subject page opens directly to its chapters. Module **Teacher questions** organizes sourced question banks by subject, and verified chapter sections also appear on the corresponding lesson. When converting PDFs, preserve the original answer key and any shared case context. Keep written questions and unavailable keys in the original resource. External practical quizzes stay as links in their practical sections.
 
+## Publish the original and interactive questions
+
+For each new PDF or other study material containing MCQs, publish the original through the material workflow and publish its verified questions through the question-bank publisher in the same import. This applies to standalone question PDFs, lecture notes with an MCQ section, and other supported sources. Keep the original file or resource in its reviewed lesson and author folder.
+
+1. Extract the questions in source order using the existing extractor or a source-specific parser. Keep named papers and sets intact, retain case context, and map reviewed chapter subsets to the matching lessons. Preserve attribution and review any figures, highlighted choices, or tables against the original.
+2. Check that each question has a complete prompt, usable options, and a single answer supported by the source key or verified markings. Defer ambiguous, unkeyed, or unreadable questions. Publish the original if it is otherwise verified, and record which questions still need review.
+3. Preview the export and deduplicate against the existing banks. Use stable bank IDs and preserve the question order. Publish the bank and verify both the original resource and the interactive listing on the live site, including the displayed count and source attribution.
+
 ## Reusable extraction & harvesting scripts (`scripts/questions/`)
 
 Use the Python environment in `scripts/telegram-materials/.venv` and keep all temporary downloads/exports under the ignored `tmp/question-harvest/` directory:
