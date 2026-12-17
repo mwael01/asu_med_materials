@@ -17,8 +17,8 @@ Routes:
 | `/` | Saved year's modules |
 | `/module/[id]` | Subject cards and exam preparation links for CVS and Respiratory |
 | `/module/[id]/assessment` | Study scope by subject and links to practice assessments |
-| `/module/[id]/practical` | Practical sessions and revision lessons grouped by subject |
-| `/module/[id]/[subject]` | Subject browsing with optional `?view=lessons`, `?view=practical`, or `?view=revision` for CVS and Respiratory |
+| `/module/[id]/practical` | Practical sessions and revision lessons grouped by subject, linking to subject-grouped practical questions |
+| `/module/[id]/[subject]` | Subject browsing with optional `?view=lessons`, `?view=practical`, or `?view=revision` for CVS and Respiratory, plus chapter and subject-specific practical question links |
 | `/module/[id]/[subject]/teacher/[teacherKey]` | CVS or Respiratory teacher workspace, or the staff lesson directory for `department` |
 | `/module/[id]/[subject]/lesson/[lessonId]` | Doctors, flashcards, and resources without a doctor |
 | `/module/[id]/[subject]/lesson/[lessonId]/doctor/[doctorKey]` | Doctor workspace; `?item=` selects an original source item |

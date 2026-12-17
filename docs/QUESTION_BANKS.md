@@ -1,6 +1,6 @@
 # Question banks
 
-Lesson questions open from the lesson page. Module banks with IDs beginning with `assessment-` or `practical-` appear on the corresponding module study page. Each solver loads one bank. Question content and images are immutable R2 objects. The existing versioned Firestore catalogue carries only bank references.
+Lesson questions open from the lesson page. Module banks with IDs beginning with `assessment-` or `practical-` appear on the corresponding module study page. Practical banks require a `subject` belonging to the module; **Practical questions** groups them by subject, each subject page links to its practical banks, and generic **Practice questions** excludes them. Each solver loads one bank. Question content and images are immutable R2 objects. The existing versioned Firestore catalogue carries only bank references.
 
 ## Import
 
@@ -35,7 +35,7 @@ Keep past papers grouped by their original exam names at module level. Set `teac
 
 Practice opens on the first question. The gear menu switches between manual checking, automatic grading, and end-of-attempt feedback, and can shuffle upcoming questions or answer options. Preferences are stored on the device. Previous and Next preserve submitted answers, and the results page supports review and retrying missed questions. Number keys select an answer and Enter continues. The solver respects reduced-motion preferences.
 
-Module **Chapter questions** groups available practice by subject and lesson, and the subject page opens directly to its chapters. Module **Teacher questions** organizes sourced question banks by subject, and verified chapter sections also appear on the corresponding lesson. When converting PDFs, preserve the original answer key and any shared case context. Keep written questions and unavailable keys in the original resource. External practical quizzes stay as links in their practical sections.
+Module **Chapter questions** groups available practice by subject and lesson, and the subject page opens directly to its chapters. Module **Teacher questions** organizes sourced question banks by subject, and verified chapter sections also appear on the corresponding lesson. Module **Practical questions** groups `practical-` banks by subject and opens subject-filtered lists from each subject page. When converting PDFs, preserve the original answer key and any shared case context. Keep written questions and unavailable keys in the original resource. External practical quizzes stay as links in their practical sections.
 
 ## Publish the original and interactive questions
 
@@ -52,6 +52,11 @@ Use the Python environment in `scripts/telegram-materials/.venv` and keep all te
 ```bash
 # 1. Take a single read-only Firestore snapshot (minimizes Firestore reads):
 python scripts/questions/snapshot_catalogue.py
+
+# 1b. Assign or correct subjects on module question banks (preview, then --apply):
+python scripts/questions/set-bank-subjects.py \
+  --set year2-cvs:practical-cvs-pathology-stations=Pathology \
+  --set year2-cvs:practical-cvs-hegazy-histology=Histology --apply
 
 # 2. Inventory database PDFs/Drives/Telegram links and authenticated Telegram dialogs:
 python scripts/questions/inventory_sources.py --telegram

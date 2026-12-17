@@ -11,6 +11,7 @@ import { getModuleAppearance } from '../../utils/subjectAppearance';
 import { subjectToSlug } from '../../utils/slug';
 import { lessonsForSubject } from '../../utils/lessons';
 import { usesSubjectTeachers } from '../../utils/subjectTeachers';
+import { isPracticalBank, isPracticeBank } from '../../utils/questionBankGroups';
 import { buildModuleSeo, buildModuleJsonLd, resolveSiteOrigin } from '../../utils/seo';
 
 const version = await getMaterialsVersionFromFirestore();
@@ -68,7 +69,9 @@ const examLinks = [
       ? [{ path: 'questions?kind=assessment', title: 'Past papers' }] : []),
   ...(module.questionBanks?.some(bank => bank.teacher)
     ? [{ path: 'questions?kind=teacher', title: 'Teacher questions' }] : []),
-  ...(module.questionBanks?.some(bank => !bank.teacher && !bank.id.startsWith('assessment-'))
+  ...(module.questionBanks?.some(bank => isPracticalBank(bank)) && !usesSubjectTeachers(module.id)
+    ? [{ path: 'questions?kind=practical', title: 'Practical questions' }] : []),
+  ...(module.questionBanks?.some(bank => isPracticeBank(bank))
     ? [{ path: 'questions', title: 'Practice questions' }] : [])
 ];
 const seo = buildModuleSeo(module, visibleSubjects);

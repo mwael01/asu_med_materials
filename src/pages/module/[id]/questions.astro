@@ -6,6 +6,7 @@ import { getModuleById } from '../../../data/modules';
 import { getPublicLessons } from '../../../data/catalogue.server';
 import { getMaterialsVersionFromFirestore } from '../../../firebase/firestore';
 import { subjectToSlug } from '../../../utils/slug';
+import { bankBelongsToSubject, isPracticalBank } from '../../../utils/questionBankGroups';
 
 const version = await getMaterialsVersionFromFirestore();
 const module = await getModuleById(Astro.params.id || '', version);
@@ -18,11 +19,15 @@ const subject = module.subjects.find(name => subjectToSlug(name) === subjectSlug
 if (subjectSlug && !subject) return Astro.redirect('/404');
 const lessons = chapterIndex ? await getPublicLessons(version) : [];
 const banks = questionBanks(module.questionBanks).filter(bank =>
-  (!subject || bank.subject === subject) &&
-  (kind === 'teacher' ? Boolean(bank.teacher) : !mode || bank.id.startsWith(`${mode}-`) || (mode === 'assessment' && bank.teacher))
+  (!subject || bankBelongsToSubject(bank, subject)) &&
+  (kind === 'teacher' ? Boolean(bank.teacher)
+    : mode === 'practical' ? isPracticalBank(bank)
+    : mode === 'assessment' ? bank.id.startsWith('assessment-') || Boolean(bank.teacher)
+    : true)
 );
 const moduleHref = `/module/${module.id}`;
 const backHref = kind === 'teacher' ? `${moduleHref}/questions?kind=chapters${subjectSlug ? `&subject=${subjectSlug}` : ''}`
+  : kind === 'practical' && subject ? `${moduleHref}/${subjectSlug}`
   : `${moduleHref}${mode && module.id !== 'year2-blood' ? `/${mode}` : ''}`;
 ---
 {chapterIndex

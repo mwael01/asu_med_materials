@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as questionData from '../src/data/questions.ts';
+import * as bankGroups from '../src/utils/questionBankGroups.ts';
 
 class Element {
   dataset = {};
@@ -184,4 +185,59 @@ test('question bank components render bank source attribution', async () => {
   assert.match(cards, /Source:\s*\{bank\.source\}/);
   assert.match(page, /Source:\s*\{bank\.source\}/);
   assert.match(solver, /data-question-source/);
+});
+
+test('question banks classify practical, assessment, and practice banks', () => {
+  const bank = (id, extra = {}) => ({
+    id,
+    title: id,
+    url: 'https://example.org/questions.json',
+    count: 2,
+    ...extra,
+  });
+  assert.equal(bankGroups.isPracticalBank(bank('practical-cvs-histology')), true);
+  assert.equal(bankGroups.isPracticalBank(bank('practical-cvs-histology', { teacher: 'Dr. X' })), false);
+  assert.equal(bankGroups.isAssessmentBank(bank('assessment-cvs-pathology')), true);
+  assert.equal(bankGroups.isPracticeBank(bank('asu-egypt-mcqs')), true);
+  assert.equal(bankGroups.isPracticeBank(bank('practical-cvs-pathology')), false);
+  assert.equal(bankGroups.isPracticeBank(bank('assessment-cvs-pathology')), false);
+});
+
+test('question banks group by subject with unknown subjects last', () => {
+  const bank = (id, subject) => ({
+    id,
+    title: id,
+    url: 'https://example.org/questions.json',
+    count: 2,
+    ...(subject ? { subject } : {}),
+  });
+  const groups = bankGroups.groupBanksBySubject([
+    bank('pathology-1', 'Pathology'),
+    bank('histology-1', 'Histology'),
+    bank('unassigned'),
+    bank('pathology-2', 'Pathology'),
+  ]);
+  assert.deepEqual(
+    groups.map(group => [group.title, group.banks.map(item => item.id)]),
+    [
+      ['Histology', ['histology-1']],
+      ['Pathology', ['pathology-1', 'pathology-2']],
+      ['Other subjects', ['unassigned']],
+    ]
+  );
+  assert.equal(bankGroups.bankBelongsToSubject(bank('anatomy', 'Anatomy & Embryology'), 'anatomy-embryology'), true);
+  assert.equal(bankGroups.bankBelongsToSubject(bank('missing'), 'Pathology'), false);
+});
+
+test('practical questions are organized and linked by subject', async () => {
+  const page = await readFile(new URL('../src/components/study/QuestionBankPage.astro', import.meta.url), 'utf8');
+  const questions = await readFile(new URL('../src/pages/module/[id]/questions.astro', import.meta.url), 'utf8');
+  const subject = await readFile(new URL('../src/pages/module/[id]/[subject].astro', import.meta.url), 'utf8');
+  const module = await readFile(new URL('../src/pages/module/[id].astro', import.meta.url), 'utf8');
+  assert.match(page, /kind === 'practical' && !hasSubject[\s\S]*groupBanksBySubject\(practicalBanks\)/);
+  assert.match(page, /kind === 'practical' \? 'Practical questions'/);
+  assert.match(questions, /mode === 'practical' \? isPracticalBank\(bank\)/);
+  assert.match(questions, /bankBelongsToSubject\(bank, subject\)/);
+  assert.match(subject, /questions\?kind=practical&subject=\$\{subjectSlug\}/);
+  assert.match(module, /isPracticeBank\(bank\)/);
 });

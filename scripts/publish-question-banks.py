@@ -100,6 +100,7 @@ def publish(banks, assets, new_lessons):
     snapshots = {snapshot.reference: snapshot for snapshot in db.get_all(refs.values(), timeout=25)}
     existing = {}
     required_modules = {row['moduleId'] for row in new_lessons.values()}
+    required_modules |= {entry['moduleId'] for _, entry, _ in banks if entry['id'].startswith('practical-')}
     module_refs = [db.collection('modules').document(module) for module in required_modules]
     public_modules = {snap.id: snap.to_dict() for snap in db.get_all(module_refs)} if module_refs else {}
     for target, ref in refs.items():
@@ -118,6 +119,10 @@ def publish(banks, assets, new_lessons):
         snapshot = snapshots[refs[target]]
         if target[0] == 'lessons' and (snapshot.to_dict() or new_lessons[target[1]])['moduleId'] != source['moduleId']:
             raise ValueError(f'Lesson does not belong to {source["moduleId"]}: {target[1]}')
+        if source['id'].startswith('practical-'):
+            subjects = (public_modules.get(source['moduleId']) or {}).get('subjects', [])
+            if not source.get('subject') or source['subject'] not in subjects:
+                raise ValueError(f'Practical bank needs a subject from {source["moduleId"]}: {source["id"]}')
     incoming = {(target, entry['id']) for target, entry, _ in banks}
     used = {}
     existing_asset_ids = {}

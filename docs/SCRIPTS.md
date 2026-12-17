@@ -8,7 +8,7 @@ This document outlines automated helper scripts designed to assist AI agents and
 
 ## Question bank harvesting & MCQ extraction
 
-Reusable scripts in `scripts/questions/` snapshot the catalogue once, harvest MCQ PDFs/polls from our database, Google Drive, Ain Shams & multi-university Egyptian Telegram channels/bots, and open medical exam banks, extract verified answer-keyed MCQs (`pdf_mcq_extractor.py`), classify them to active curriculum lessons (`lesson_taxonomy.py`), and package validated batches with full source attribution for `scripts/publish-question-banks.py`. See [QUESTION_BANKS.md](./QUESTION_BANKS.md) for full CLI usage.
+Reusable scripts in `scripts/questions/` snapshot the catalogue once, harvest MCQ PDFs/polls from our database, Google Drive, Ain Shams & multi-university Egyptian Telegram channels/bots, and open medical exam banks, extract verified answer-keyed MCQs (`pdf_mcq_extractor.py`), classify them to active curriculum lessons (`lesson_taxonomy.py`), and package validated batches with full source attribution for `scripts/publish-question-banks.py`. Use `scripts/questions/set-bank-subjects.py` to assign subjects to module question banks with one guarded batch and version bump. See [QUESTION_BANKS.md](./QUESTION_BANKS.md) for full CLI usage.
 
 ## CVS syllabus and materials
 

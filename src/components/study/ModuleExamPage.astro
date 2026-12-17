@@ -60,7 +60,7 @@ const teacherExams = practical ? [] : materials.filter(material =>
 ]}>
   <PageHeading title={title} />
   {hasBank && (
-    <a class="mb-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-500/60 bg-emerald-50 px-4 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" href={`${moduleHref}/questions?kind=${bankKind}`}>Practice questions</a>
+    <a class="mb-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-500/60 bg-emerald-50 px-4 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" href={`${moduleHref}/questions?kind=${bankKind}`}>{practical ? 'Practical questions' : 'Practice questions'}</a>
   )}
   {dates.map(item => (
     <p class="mb-4 text-sm text-zinc-600 dark:text-zinc-400">

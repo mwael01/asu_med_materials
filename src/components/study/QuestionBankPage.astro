@@ -4,6 +4,12 @@ import PageHeading from '../common/PageHeading.astro';
 import QuestionSolver from './QuestionSolver.astro';
 import QuestionBankCards from './QuestionBankCards.astro';
 import type { QuestionBankRef } from '../../types/questions';
+import {
+  groupBanksBySubject,
+  isAssessmentBank,
+  isPracticalBank,
+  isPracticeBank
+} from '../../utils/questionBankGroups';
 
 interface Props {
   title: string;
@@ -15,23 +21,28 @@ const { title, banks, backHref } = Astro.props;
 const kind = Astro.url.searchParams.get('kind');
 const selected = Astro.url.searchParams.get('bank');
 const bank = selected ? banks.find(item => item.id === selected)
-  : banks.length === 1 && !kind && !banks[0].teacher && !banks[0].id.startsWith('assessment-') ? banks[0] : undefined;
+  : banks.length === 1 && !kind && !banks[0].teacher && !isAssessmentBank(banks[0]) && !isPracticalBank(banks[0]) ? banks[0] : undefined;
+const hasSubject = Astro.url.searchParams.has('subject');
 const teacherBanks = banks.filter(item => item.teacher);
-const teacherSections = kind === 'teacher' && !Astro.url.searchParams.has('subject')
-  ? [...new Set(teacherBanks.map(item => item.subject || 'Other subjects'))].sort()
-    .map(subject => ({ title: subject, banks: teacherBanks.filter(item => (item.subject || 'Other subjects') === subject) }))
+const teacherSections = kind === 'teacher' && !hasSubject
+  ? groupBanksBySubject(teacherBanks)
   : [{ title: 'Teacher exams', banks: teacherBanks }];
+const practicalBanks = banks.filter(isPracticalBank);
+const practicalSections = kind === 'practical' && !hasSubject
+  ? groupBanksBySubject(practicalBanks)
+  : [{ title: 'Practical banks', banks: practicalBanks }];
 const groups = [
-  { title: 'Previous exams', banks: banks.filter(item => !item.teacher && item.id.startsWith('assessment-')) },
+  { title: 'Previous exams', banks: banks.filter(isAssessmentBank) },
   ...teacherSections,
-  { title: 'Practice banks', banks: banks.filter(item => !item.teacher && !item.id.startsWith('assessment-')) }
+  ...practicalSections,
+  { title: 'Practice banks', banks: banks.filter(isPracticeBank) }
 ].filter(group => group.banks.length);
-const pageTitle = kind === 'teacher' ? 'Teacher questions' : 'Practice questions';
+const pageTitle = kind === 'teacher' ? 'Teacher questions' : kind === 'practical' ? 'Practical questions' : 'Practice questions';
 const listParams = new URLSearchParams(Astro.url.search);
 listParams.delete('bank');
 const listHref = listParams.size ? `?${listParams}` : Astro.url.pathname;
 ---
-<Layout title={`Practice questions | ${title} | ASU Med`} backHref={backHref}>
+<Layout title={`${pageTitle} | ${title} | ASU Med`} backHref={backHref}>
   <div class:list={{ 'mx-auto w-full max-w-3xl': Boolean(bank) }}>
     <PageHeading title={bank?.title || pageTitle} />
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
