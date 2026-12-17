@@ -239,6 +239,7 @@ test('practical banks have a dedicated subject-grouped list', async () => {
   assert.match(page, /kind === 'practical' \? 'Practical banks'/);
   assert.match(practical, /QuestionBankPage/);
   assert.match(practical, /filter\(isPracticalBank\)/);
+  assert.match(practical, /!banks.length[\s\S]*redirect\(`\/module\/\$\{module.id\}`\)/);
   assert.match(practical, /kind="practical"/);
   assert.match(sessions, /ModuleExamPage/);
   assert.match(questions, /mode === 'practical' \? isPracticalBank\(bank\)/);

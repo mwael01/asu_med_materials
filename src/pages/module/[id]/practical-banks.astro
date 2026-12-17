@@ -10,5 +10,6 @@ const version = await getMaterialsVersionFromFirestore();
 const module = await getModuleById(id, version);
 if (!module) return Astro.redirect('/404');
 const banks = questionBanks(module.questionBanks).filter(isPracticalBank);
+if (!banks.length) return Astro.redirect(`/module/${module.id}`);
 ---
 <QuestionBankPage title={module.title} banks={banks} backHref={`/module/${module.id}`} kind="practical" />

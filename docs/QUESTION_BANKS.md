@@ -1,6 +1,6 @@
 # Question banks
 
-Lesson questions open from the lesson page. Module banks with IDs beginning with `assessment-` or `practical-` appear on the corresponding module study page. Practical banks require a `subject` belonging to the module; the dedicated **Practical banks** list at `/module/[id]/practical-banks` groups them by subject, and generic **Practice questions** excludes them. Each solver loads one bank. Question content and images are immutable R2 objects. The existing versioned Firestore catalogue carries only bank references.
+Lesson questions open from the lesson page. Module banks with IDs beginning with `assessment-` or `practical-` appear on the corresponding module study page. Practical banks require a `subject` belonging to the module; the dedicated **Practical banks** list at `/module/[id]/practical-banks` groups them by subject, and generic **Practice questions** excludes them. The page redirects to the module when no practical banks remain. Each solver loads one bank. Question content and images are immutable R2 objects. The existing versioned Firestore catalogue carries only bank references.
 
 ## Import
 
@@ -57,6 +57,11 @@ python scripts/questions/snapshot_catalogue.py
 python scripts/questions/set-bank-subjects.py \
   --set year2-cvs:practical-cvs-pathology-stations=Pathology \
   --set year2-cvs:practical-cvs-hegazy-histology=Histology --apply
+
+# 1c. Remove rejected or incomplete question banks (preview, then --apply):
+python scripts/questions/remove-question-banks.py \
+  --remove year2-cvs:practical-cvs-pathology-stations \
+  --remove year2-cvs:practical-cvs-hegazy-histology --apply
 
 # 2. Inventory database PDFs/Drives/Telegram links and authenticated Telegram dialogs:
 python scripts/questions/inventory_sources.py --telegram
