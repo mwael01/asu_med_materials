@@ -14,7 +14,6 @@ import { lessonsForSubject, lessonPath, isPracticalLesson, isRevisionLesson } fr
 import { studyEntries } from '../../../utils/studyContent';
 import { isMaterialAssignedToLesson } from '../../../utils/materialLessonLinks';
 import { departmentLessons, subjectTeachers, usesSubjectTeachers } from '../../../utils/subjectTeachers';
-import { bankBelongsToSubject, isPracticalBank } from '../../../utils/questionBankGroups';
 import { buildSubjectSeo, buildSubjectJsonLd, resolveSiteOrigin } from '../../../utils/seo';
 
 const version = await getMaterialsVersionFromFirestore();
@@ -115,9 +114,6 @@ const isGeneralLink = (item: typeof materials[number]) => {
 const links = unassigned.filter(isGeneralLink);
 const resources = unassigned.filter(item => !isGeneralLink(item));
 const visibleLessons = [...regularLessons, ...practicalLessons, ...revisionLessons];
-const hasChapterQuestions = subjectLessons.some(lesson => lesson.questionBanks?.length);
-const hasPracticalQuestions = module.questionBanks?.some(bank => isPracticalBank(bank) && bankBelongsToSubject(bank, subject));
-const questionActionClass = 'inline-flex min-h-11 shrink-0 items-center rounded-lg border border-emerald-500/60 px-3 text-sm font-medium hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-emerald-950/40';
 const seo = buildSubjectSeo(module, subject, visibleLessons, materials.length);
 const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLIC_SITE_URL), module, subject, visibleLessons);
 ---
@@ -131,15 +127,8 @@ const subjectJsonLd = buildSubjectJsonLd(resolveSiteOrigin(import.meta.env.PUBLI
   backHref={`/module/${module.id}`}
 >
   <PageHeading title={subject}>
-    {(hasChapterQuestions || hasPracticalQuestions) && (
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        {hasChapterQuestions && (
-          <a href={`/module/${module.id}/questions?kind=chapters&subject=${subjectSlug}`} class={questionActionClass}>Chapter questions</a>
-        )}
-        {hasPracticalQuestions && (
-          <a href={`/module/${module.id}/questions?kind=practical&subject=${subjectSlug}`} class={questionActionClass}>Practical questions</a>
-        )}
-      </div>
+    {subjectLessons.some(lesson => lesson.questionBanks?.length) && (
+      <a href={`/module/${module.id}/questions?kind=chapters&subject=${subjectSlug}`} class="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-emerald-500/60 px-3 text-sm font-medium hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-emerald-950/40">Chapter questions</a>
     )}
   </PageHeading>
 

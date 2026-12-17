@@ -11,6 +11,7 @@ import type { Lesson } from '../../types/lessons';
 import type { ModuleInfo } from '../../types/materials';
 import { isPracticalLesson, lessonsForSubject } from '../../utils/lessons';
 import { isMaterialAssignedToLesson } from '../../utils/materialLessonLinks';
+import { isPracticalBank } from '../../utils/questionBankGroups';
 
 interface Props {
   module: ModuleInfo;
@@ -43,7 +44,10 @@ const groups = module.subjects.map(subject => {
   return { subject, studyTopics, practiceQuestions };
 });
 const bankKind = practical ? 'practical' : 'assessment';
-const hasBank = module.questionBanks?.some(bank => bank.id.startsWith(`${bankKind}-`) || (!practical && bank.teacher));
+const hasBank = practical
+  ? module.questionBanks?.some(isPracticalBank)
+  : module.questionBanks?.some(bank => bank.id.startsWith('assessment-') || bank.teacher);
+const bankHref = practical ? `${moduleHref}/practical-banks` : `${moduleHref}/questions?kind=${bankKind}`;
 const dates = module.schedule?.assessments.filter(item =>
   practical ? /practical/i.test(item.title) : /assessment/i.test(item.title)
 ) ?? [];
@@ -60,7 +64,7 @@ const teacherExams = practical ? [] : materials.filter(material =>
 ]}>
   <PageHeading title={title} />
   {hasBank && (
-    <a class="mb-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-500/60 bg-emerald-50 px-4 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" href={`${moduleHref}/questions?kind=${bankKind}`}>{practical ? 'Practical questions' : 'Practice questions'}</a>
+    <a class="mb-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-500/60 bg-emerald-50 px-4 font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" href={bankHref}>{practical ? 'Practical banks' : 'Practice questions'}</a>
   )}
   {dates.map(item => (
     <p class="mb-4 text-sm text-zinc-600 dark:text-zinc-400">

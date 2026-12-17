@@ -15,10 +15,11 @@ interface Props {
   title: string;
   banks: QuestionBankRef[];
   backHref: string;
+  kind?: string | null;
 }
 
 const { title, banks, backHref } = Astro.props;
-const kind = Astro.url.searchParams.get('kind');
+const kind = Astro.props.kind ?? Astro.url.searchParams.get('kind');
 const selected = Astro.url.searchParams.get('bank');
 const bank = selected ? banks.find(item => item.id === selected)
   : banks.length === 1 && !kind && !banks[0].teacher && !isAssessmentBank(banks[0]) && !isPracticalBank(banks[0]) ? banks[0] : undefined;
@@ -37,7 +38,7 @@ const groups = [
   ...practicalSections,
   { title: 'Practice banks', banks: banks.filter(isPracticeBank) }
 ].filter(group => group.banks.length);
-const pageTitle = kind === 'teacher' ? 'Teacher questions' : kind === 'practical' ? 'Practical questions' : 'Practice questions';
+const pageTitle = kind === 'teacher' ? 'Teacher questions' : kind === 'practical' ? 'Practical banks' : 'Practice questions';
 const listParams = new URLSearchParams(Astro.url.search);
 listParams.delete('bank');
 const listHref = listParams.size ? `?${listParams}` : Astro.url.pathname;

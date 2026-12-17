@@ -60,6 +60,7 @@ const crumbs: NavCrumb[] = [
 
 const appearance = getModuleAppearance(module);
 const visibleSubjects = activeSubjects.length > 0 && module.id !== 'year2-blood' ? activeSubjects : module.subjects;
+const hasPracticalBanks = module.questionBanks?.some(bank => isPracticalBank(bank));
 const examLinks = [
   ...(allLessons.some(lesson => lesson.moduleId === module.id && lesson.active && lesson.questionBanks?.length)
     ? [{ path: 'questions?kind=chapters', title: 'Chapter questions' }] : []),
@@ -67,10 +68,10 @@ const examLinks = [
     ? [{ path: 'assessment', title: 'Assessment' }, { path: 'practical', title: 'Practical' }]
     : module.questionBanks?.some(bank => bank.id.startsWith('assessment-'))
       ? [{ path: 'questions?kind=assessment', title: 'Past papers' }] : []),
+  ...(hasPracticalBanks
+    ? [{ path: 'practical-banks', title: 'Practical banks' }] : []),
   ...(module.questionBanks?.some(bank => bank.teacher)
     ? [{ path: 'questions?kind=teacher', title: 'Teacher questions' }] : []),
-  ...(module.questionBanks?.some(bank => isPracticalBank(bank)) && !usesSubjectTeachers(module.id)
-    ? [{ path: 'questions?kind=practical', title: 'Practical questions' }] : []),
   ...(module.questionBanks?.some(bank => isPracticeBank(bank))
     ? [{ path: 'questions', title: 'Practice questions' }] : [])
 ];

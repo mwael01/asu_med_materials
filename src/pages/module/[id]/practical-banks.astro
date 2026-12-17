@@ -1,0 +1,14 @@
+---
+import QuestionBankPage from '../../../components/study/QuestionBankPage.astro';
+import { getModuleById } from '../../../data/modules';
+import { questionBanks } from '../../../data/questions';
+import { getMaterialsVersionFromFirestore } from '../../../firebase/firestore';
+import { isPracticalBank } from '../../../utils/questionBankGroups';
+
+const id = Astro.params.id || '';
+const version = await getMaterialsVersionFromFirestore();
+const module = await getModuleById(id, version);
+if (!module) return Astro.redirect('/404');
+const banks = questionBanks(module.questionBanks).filter(isPracticalBank);
+---
+<QuestionBankPage title={module.title} banks={banks} backHref={`/module/${module.id}`} kind="practical" />

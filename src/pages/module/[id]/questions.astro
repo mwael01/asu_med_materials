@@ -27,7 +27,7 @@ const banks = questionBanks(module.questionBanks).filter(bank =>
 );
 const moduleHref = `/module/${module.id}`;
 const backHref = kind === 'teacher' ? `${moduleHref}/questions?kind=chapters${subjectSlug ? `&subject=${subjectSlug}` : ''}`
-  : kind === 'practical' && subject ? `${moduleHref}/${subjectSlug}`
+  : kind === 'practical' ? `${moduleHref}/practical-banks`
   : `${moduleHref}${mode && module.id !== 'year2-blood' ? `/${mode}` : ''}`;
 ---
 {chapterIndex

@@ -229,15 +229,20 @@ test('question banks group by subject with unknown subjects last', () => {
   assert.equal(bankGroups.bankBelongsToSubject(bank('missing'), 'Pathology'), false);
 });
 
-test('practical questions are organized and linked by subject', async () => {
+test('practical banks have a dedicated subject-grouped list', async () => {
   const page = await readFile(new URL('../src/components/study/QuestionBankPage.astro', import.meta.url), 'utf8');
+  const practical = await readFile(new URL('../src/pages/module/[id]/practical-banks.astro', import.meta.url), 'utf8');
   const questions = await readFile(new URL('../src/pages/module/[id]/questions.astro', import.meta.url), 'utf8');
-  const subject = await readFile(new URL('../src/pages/module/[id]/[subject].astro', import.meta.url), 'utf8');
   const module = await readFile(new URL('../src/pages/module/[id].astro', import.meta.url), 'utf8');
+  const sessions = await readFile(new URL('../src/pages/module/[id]/practical.astro', import.meta.url), 'utf8');
   assert.match(page, /kind === 'practical' && !hasSubject[\s\S]*groupBanksBySubject\(practicalBanks\)/);
-  assert.match(page, /kind === 'practical' \? 'Practical questions'/);
+  assert.match(page, /kind === 'practical' \? 'Practical banks'/);
+  assert.match(practical, /QuestionBankPage/);
+  assert.match(practical, /filter\(isPracticalBank\)/);
+  assert.match(practical, /kind="practical"/);
+  assert.match(sessions, /ModuleExamPage/);
   assert.match(questions, /mode === 'practical' \? isPracticalBank\(bank\)/);
   assert.match(questions, /bankBelongsToSubject\(bank, subject\)/);
-  assert.match(subject, /questions\?kind=practical&subject=\$\{subjectSlug\}/);
+  assert.match(module, /path: 'practical-banks', title: 'Practical banks'/);
   assert.match(module, /isPracticeBank\(bank\)/);
 });
